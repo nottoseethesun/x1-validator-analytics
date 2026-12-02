@@ -322,13 +322,15 @@ npm run api-keys -- --help
 
 ## Configure
 
-The script runs as it comes. Its settings are `config.json`, in the folder
-it runs in, over the defaults written in `settings/configLoader.js`; a folder
-without one gives those defaults, with a notice. The file is checked
-against its JSON Schema, a description of the keys the file may hold and
-the kind of value each takes, before the script takes any setting: a key
-the script does not read, or a value of the wrong kind, stops the run,
-with every problem listed, one line each.
+The script runs as it comes. Its settings are the shipped defaults, in
+`config-example.json` at the repo's top, which holds every setting, with
+`config.json`, in the folder it runs in, laid over them: each setting
+there takes the place of the same one, and a folder without one gives the
+shipped defaults, with a notice. Each file is checked against its JSON
+Schema, a description of the keys the file may hold and the kind of value
+each takes, before the script takes any setting: a key the script does
+not read, a value of the wrong kind, or a setting the shipped defaults
+leave out stops the run, with every problem listed, one line each.
 
 A token on X1 is named by its mint, the address of the account that
 issues it, as on Solana.

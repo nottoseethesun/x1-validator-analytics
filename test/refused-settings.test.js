@@ -9,11 +9,13 @@
  * fault, before it asks the chain anything: a typed value meets its
  * option's parser, and config.json meets its JSON Schema
  * (`settings/configLoader.js`), whose kinds of value the parsers are made from.
- * `--help` still answers, with exit code 0, when config.json is refused.
+ * `--help` still answers, with exit code 0 and the shipped defaults, when
+ * config.json is refused.
  */
 
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import { startStandInX1 } from "./helpers/stand-in-x1.js";
 import {
   NOW_SECONDS,
@@ -158,7 +160,7 @@ describe("fetch-total-validator-earnings.js, an empty --output and --help", () =
     assert.ok(run.stderr.includes("--output <file>"), run.stderr);
   });
 
-  it("answers --help with exit code 0 in a folder whose config.json is refused", async () => {
+  it("answers --help with exit code 0, its defaults the shipped ones, in a folder whose config.json is refused", async () => {
     const run = await runScript({
       rpcUrl: "http://127.0.0.1:1",
       config: { requestTimeoutSeconds: 0 },
@@ -166,5 +168,12 @@ describe("fetch-total-validator-earnings.js, an empty --output and --help", () =
     });
     assert.equal(run.code, 0);
     assert.match(run.stdout, /^Usage: /m);
+    const { rpcUrl } = JSON.parse(
+      fs.readFileSync(new URL("../config-example.json", import.meta.url)),
+    );
+    assert.ok(
+      run.stdout.replace(/\s+/g, " ").includes(`(default: "${rpcUrl}")`),
+      run.stdout,
+    );
   });
 });

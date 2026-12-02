@@ -76,23 +76,27 @@ argument.
 
 ## Settings
 
-The script's settings are `config.json`, in the folder it runs in, over
-the defaults in `settings/configLoader.js`. Before the script takes a setting,
+No setting's default is written in the code, the owner's rule: the
+script's settings are `config.json`, in the folder it runs in, over the
+shipped defaults in `config-example.json` at the repo's top, which must
+hold every setting the script reads. When the shipped defaults are
+refused, every run stops, `--help` among them. Before the script takes a setting,
 crypto-price-fetchers' `readSettingsFile`
-(`crypto-price-fetchers/lib/settings-file`) checks the file against its
+(`crypto-price-fetchers/lib/settings-file`) checks each file against its
 JSON Schema, `SETTINGS_SCHEMA` in `settings/configLoader.js`, a description in JSON
 of the keys the file may hold and the kind of value each takes, built from
 crypto-price-fetchers' kinds of value
 (`crypto-price-fetchers/lib/settings-schema`), as LP Ranger checks its
 settings: Ajv, an npm package that checks JSON against a schema, on draft
 2020-12, strict. A file that is not JSON, a key the schema does not name,
-or a value of the wrong kind stops the run, with every problem listed, one
-line each; a value is refused, never corrected. A folder without
-`config.json` gives the defaults, with a notice. `config-example.json`,
-beside it, which git keeps and never ignores, holds the same settings as
-the committed `config.json`, the repo's defaults; no program reads it,
-and crypto-price-fetchers' `configExampleProblems`, in
-`test/repo-checks.test.js`, holds the two to each other. The schema names only the
+a value of the wrong kind, or a setting the shipped defaults leave out
+stops the run, with every problem listed, one line each; a value is
+refused, never corrected. A folder without `config.json` gives the
+shipped defaults, with a notice. `config-example.json`, which git keeps
+and never ignores, holds the same settings as the committed
+`config.json`, the repo's defaults, and crypto-price-fetchers'
+`configExampleProblems`, in `test/repo-checks.test.js`, holds the two to
+each other. The schema names only the
 keys the script reads, and `apiKeys`, which the key store reads; a key is
 added to it with the owner's go-ahead.
 

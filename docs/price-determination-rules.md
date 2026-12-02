@@ -68,8 +68,8 @@ so XNT's price in USDC.X is its price in USD.
 When GeckoTerminal gives the pool's candles, the script checks, from its
 answer, that the pool swaps XNT for the stablecoin, in either order: XNT
 at `xntTokenAddress` and the stablecoin at `usdStablecoinAddress`, two
-settings `config.json` may give, whose defaults, in
-`settings/configLoader.js`, are the addresses of WXNT and USDC.X. A pool
+settings `config.json` may give, whose shipped defaults, in
+`config-example.json`, are the addresses of WXNT and USDC.X. A pool
 that swaps anything else gives no prices (section 5).
 
 ### Why the Pool's Own Rate, Not GeckoTerminal's USD

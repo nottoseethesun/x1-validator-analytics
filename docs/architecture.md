@@ -40,7 +40,7 @@ this repo installs ([crypto-price-fetchers](#crypto-price-fetchers)).
 | Module | What it does |
 | ------ | ------------ |
 | `bin/end-user/fetch-total-validator-earnings.js` | The command line, declared with commander, the package that parses a command line and writes its help: reads the settings, asks the chain for each epoch's reward, prices them, and writes the reports. `--help` lists its options, with examples and its exit codes. |
-| `settings/configLoader.js` | The settings: `config.json`, checked against its JSON Schema, over the defaults. |
+| `settings/configLoader.js` | The settings: `config.json`, over the shipped defaults in `config-example.json`, each checked against its JSON Schema. |
 | `settings/public-key.js` | A public key, as X1 writes an address: 32 bytes in base58, the kind of value the options and settings that hold one share. |
 | `rewards/xnt-price.js` | XNT's USD price at a time, from GeckoTerminal, through crypto-price-fetchers' GeckoTerminal client. |
 | `rewards/xnt-amount.js` | Amounts of XNT, exact to the lamport. |
@@ -52,16 +52,21 @@ this repo installs ([crypto-price-fetchers](#crypto-price-fetchers)).
 
 ## A Run
 
-1. The settings come from `config.json` and the command line: the X1
-   endpoint, how long a request to it may take to answer in full before it
-   counts as failed (`requestTimeoutSeconds`, 30 unless set, a whole
-   number of seconds up to 2147483, the longest time limit Node's timers
-   keep, through crypto-price-fetchers' `fetchWithinTimeLimit`), the vote
-   account, the pool prices come from, the output file, and how many epochs
-   to read. `config.json` is checked against its JSON Schema before the
-   script takes a setting, and each option's parser is made from the kind
-   of value the schema gives the same setting, so a mistake in either stops
-   the run, naming the setting or the option, before the chain is asked.
+1. The settings come from the shipped defaults, `config-example.json` at
+   the repo's top, which holds every setting, with `config.json` laid over
+   them, and from the command line: the X1 endpoint, how long a request to
+   it may take to answer in full before it counts as failed
+   (`requestTimeoutSeconds`, a whole number of seconds up to 2147483, the
+   longest time limit Node's timers keep, through crypto-price-fetchers'
+   `fetchWithinTimeLimit`), the vote account, the pool prices come from,
+   the output file, and how many epochs to read. No setting's default is
+   written in the code. Each file is checked against its JSON Schema
+   before the script takes a setting, and each option's parser is made
+   from the kind of value the schema gives the same setting, so a mistake
+   in either stops the run, naming the setting or the option, before the
+   chain is asked. When `config.json` is refused, `--help` shows the
+   shipped defaults; when the shipped defaults are refused, every run
+   stops, `--help` among them.
    So does an output file whose folder does not exist or takes no new file, or one that is a folder.
 2. The script finds the vote account and the current epoch, then asks the
    endpoint for the account's inflation reward in each epoch, from the last

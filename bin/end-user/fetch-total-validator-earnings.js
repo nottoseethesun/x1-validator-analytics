@@ -42,7 +42,8 @@
  *   endpoint cannot give the rewards of some of those epochs, epoch 15 among them.
  * - A reward's date is the block time of its effective slot, from getBlockTime(). A failed request for it is
  *   asked again twice, 2 seconds apart; when the chain still gives none, the run stops, naming the epoch.
- * - Settings come from config.json in the folder the script runs in (see settings/configLoader.js).
+ * - Settings come from the shipped defaults, config-example.json at the repo's top, with config.json in the
+ *   folder the script runs in laid over them (see settings/configLoader.js).
  * - Requires Node 24 or later, as the repo's package.json says.
  */
 
@@ -60,7 +61,10 @@ import { fetchWithinTimeLimit } from "crypto-price-fetchers/lib/time-limited-fet
 import { fileToWriteArgument } from "crypto-price-fetchers/lib/file-to-write";
 import { newFileRefusal } from "crypto-price-fetchers/lib/new-file";
 import moment from "moment";
-import { DEFAULTS, loadConfig } from "../../settings/configLoader.js";
+import {
+  loadConfig,
+  readShippedSettings,
+} from "../../settings/configLoader.js";
 import { PUBLIC_KEY, PUBLIC_KEY_FORMATS } from "../../settings/public-key.js";
 import {
   ANALYTICS_CSV,
@@ -130,11 +134,13 @@ async function lookUpPrices(rewards, source) {
 /** What the help says after the options: where the defaults come from, examples, exit codes. */
 const HELP_AFTER = `
 The defaults of --rpc-url, --liquidity-pool-address, --output, --verbose
-and --epochs come from config.json in the folder the script runs in;
---no-verbose turns off a verbose that config.json sets. When
-config.json is refused, --help shows the defaults written in the script
-(settings/configLoader.js), and any other run stops: on a mistake in its options
-when it has one, else on the file's problems.
+and --epochs come from the settings: the shipped defaults in
+config-example.json, at the repo's top, with config.json in the folder
+the script runs in laid over them; --no-verbose turns off a verbose the
+settings set. When config.json is refused, --help shows the shipped
+defaults, and any other run stops: on a mistake in its options when it
+has one, else on the file's problems. When config-example.json is
+refused, every run stops on its problems, --help among them.
 
 Examples:
   Every reward of a vote account, from its first epoch to the last one
@@ -151,7 +157,7 @@ Exit codes:
   0  the CSV files were written, or the account had no rewards; a reward
      query that failed is skipped, and the summary counts it, as
      unexpected outside epochs 0 to 15
-  1  an option was wrong or missing, config.json was refused, the folder
+  1  an option was wrong or missing, a settings file was refused, the folder
      of --output, output/csv/, or, with --json, output/json/ does not
      exist or takes no new file, --output is a folder, the vote account
      was not found, another
@@ -629,13 +635,14 @@ function unwritableOutput(argv) {
  * Main entry point: orchestrates the entire process.
  */
 async function main() {
+  const shipped = readShippedSettings();
   let config;
   let refused = null;
   try {
-    config = loadConfig();
+    config = loadConfig(shipped);
   } catch (error) {
     refused = error;
-    config = { ...DEFAULTS };
+    config = shipped;
   }
   const argv = parseArguments(config);
   if (refused !== null) throw refused;
