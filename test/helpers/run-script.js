@@ -13,9 +13,11 @@
  * config.json points its price
  * lookup at a stand-in GeckoTerminal, and --rpc-url points it at a stand-in
  * X1 endpoint, so the run asks nothing outside the computer.
+ * `runScriptCopy` runs a copy of the script instead, with shipped defaults
+ * of the test's own.
  */
 
-import { execFile } from "node:child_process";
+import { execFile, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -39,6 +41,59 @@ const SCRIPT = fileURLToPath(
     import.meta.url,
   ),
 );
+
+/** The repo's top folder. */
+const REPO_TOP = fileURLToPath(new URL("../..", import.meta.url));
+
+/** The folders of the script's code, from the repo's top, which a copy of it holds. */
+const CODE_FOLDERS = Object.freeze(["bin", "settings", "reports", "rewards"]);
+
+/**
+ * Runs a copy of the script with shipped defaults of the test's own. The
+ * script reads `config-example.json` at its own repo's top, a file git
+ * keeps, so the copy is its code, `package.json` and the
+ * `config-example.json` given, in a temp folder, with a link to the repo's
+ * `node_modules`; it runs from a folder inside that one, whose
+ * `config.json` is the text given. Both folders are removed afterwards.
+ *
+ * @param {Object} run - The run
+ * @param {string} run.shippedText - The copy's `config-example.json`
+ * @param {string} run.configText - The `config.json` of the folder it runs in
+ * @param {string[]} run.args - Its arguments
+ * @returns {import('node:child_process').SpawnSyncReturns<string>} How it ended
+ */
+export function runScriptCopy({ shippedText, configText, args }) {
+  const top = fs.mkdtempSync(
+    path.join(os.tmpdir(), "x1-validator-analytics-copy-"),
+  );
+  const link = path.join(top, "node_modules");
+  try {
+    for (const folder of CODE_FOLDERS)
+      fs.cpSync(path.join(REPO_TOP, folder), path.join(top, folder), {
+        recursive: true,
+      });
+    fs.copyFileSync(
+      path.join(REPO_TOP, "package.json"),
+      path.join(top, "package.json"),
+    );
+    fs.writeFileSync(path.join(top, "config-example.json"), shippedText);
+    fs.symlinkSync(path.join(REPO_TOP, "node_modules"), link, "dir");
+    const dir = path.join(top, "run");
+    fs.mkdirSync(dir);
+    fs.writeFileSync(path.join(dir, "config.json"), configText);
+    return spawnSync(
+      process.execPath,
+      [
+        path.join(top, "bin", "end-user", "fetch-total-validator-earnings.js"),
+        ...args,
+      ],
+      { cwd: dir, encoding: "utf8", timeout: 30000 },
+    );
+  } finally {
+    if (fs.existsSync(link)) fs.unlinkSync(link);
+    fs.rmSync(top, { recursive: true, force: true });
+  }
+}
 
 /** The vote account the tests ask about: made up, a key no account on X1 is known to hold. */
 export const VOTE_PUBKEY = "MadeUpVote111111111111111111111111111111111";
