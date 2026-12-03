@@ -64,11 +64,11 @@ main's newest commit, and `-- release` to its latest release (see
 
 The script and its tests read and write these files. Git, the version-control program that keeps the repo's history, keeps
 only the
-settings; the keys and the reports stay on the owner's computer.
+shipped defaults, `config-example.json`; the owner's `config.json`, the keys and the reports stay on the owner's computer.
 
 | File | In git | What it holds |
 | ---- | ------ | ------------- |
-| `config.json` | yes | The script's settings, over the shipped defaults in `config-example.json`, and the services whose keys the programs send, under `apiKeys`: none today. Checked against its JSON Schema, `SETTINGS_SCHEMA` in `settings/configLoader.js`, before the script takes a setting. |
+| `config.json` | no | The script's settings, over the shipped defaults in `config-example.json`, and the services whose keys the programs send, under `apiKeys`: none today. Checked against its JSON Schema, `SETTINGS_SCHEMA` in `settings/configLoader.js`, before the script takes a setting. |
 | `config-example.json` | yes | What `config.json` holds, as the example of its settings that every `config.json` has beside it, and the script's shipped defaults: every setting it reads. |
 | `api-keys.json` | no | Api keys, encrypted with the owner's password, should a service that takes one be added. |
 | `output/csv/` | `.gitkeep` alone | The reports, `xnt_rewards_with_prices.csv`, unless `--output` names another file, and `xnt_rewards_analytics.csv`. |
