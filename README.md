@@ -148,7 +148,8 @@ none. Should a service that takes one be added, its key is kept in
 `api-keys.json` here, which git ignores, encrypted with a password you
 choose, by crypto-price-fetchers' key store, which keeps keys as LP Ranger,
 the owner's bot that manages his 9mm V3 liquidity positions, keeps its own.
-The top `config.json` lists the services under `apiKeys`; this repo's
+The top `config-example.json` lists the services under `apiKeys`, and a
+list in your own `config.json` beside it takes its place; this repo's
 `npm run api-keys` runs the store's key manager, which lists their keys,
 never showing their characters, and saves each one asked for. A key is
 never a setting in a file, nor a command-line argument.
@@ -191,10 +192,9 @@ git pull
 npm ci
 ```
 
-A `config.json` you changed is a file git keeps: when a newer commit
-changes it too, `git pull` stops rather than write over your change, and
-`git stash`, then `git pull`, then `git stash pop` carries your change
-across.
+Your `config.json` is yours alone: git ignores it, so `git pull` never
+touches it, and a newer commit's defaults reach you through
+`config-example.json`, under the settings your file sets.
 
 ### Versions of crypto-price-fetchers
 
@@ -322,13 +322,15 @@ npm run api-keys -- --help
 
 ## Configure
 
-The script runs as it comes. Its settings are `config.json`, in the folder
-it runs in, over the defaults written in `settings/configLoader.js`; a folder
-without one gives those defaults, with a notice. The file is checked
-against its JSON Schema, a description of the keys the file may hold and
-the kind of value each takes, before the script takes any setting: a key
-the script does not read, or a value of the wrong kind, stops the run,
-with every problem listed, one line each.
+The script runs as it comes. Its settings are the shipped defaults, in
+`config-example.json` at the repo's top, which holds every setting, with
+`config.json`, in the folder it runs in, laid over them: each setting
+there takes the place of the same one, and a folder without one gives the
+shipped defaults, with a notice. Each file is checked against its JSON
+Schema, a description of the keys the file may hold and the kind of value
+each takes, before the script takes any setting: a key the script does
+not read, a value of the wrong kind, or a setting the shipped defaults
+leave out stops the run, with every problem listed, one line each.
 
 A token on X1 is named by its mint, the address of the account that
 issues it, as on Solana.

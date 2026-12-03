@@ -9,19 +9,31 @@
  * fault, before it asks the chain anything: a typed value meets its
  * option's parser, and config.json meets its JSON Schema
  * (`settings/configLoader.js`), whose kinds of value the parsers are made from.
- * `--help` still answers, with exit code 0, when config.json is refused.
+ * `--help` still answers, with exit code 0 and the shipped defaults, when
+ * config.json is refused, and every run stops when the shipped defaults
+ * leave a setting out; those runs are of a copy of the script with a
+ * config-example.json of the test's own (`runScriptCopy`).
  */
 
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import { startStandInX1 } from "./helpers/stand-in-x1.js";
 import {
   NOW_SECONDS,
   REWARD_LAMPORTS,
   runScript,
+  runScriptCopy,
   startStandIns,
   VOTE_PUBKEY,
 } from "./helpers/run-script.js";
+
+/** The shipped defaults, as committed. */
+const COMMITTED_SHIPPED = Object.freeze(
+  JSON.parse(
+    fs.readFileSync(new URL("../config-example.json", import.meta.url), "utf8"),
+  ),
+);
 
 describe("fetch-total-validator-earnings.js, given a wrong option", () => {
   for (const [args, option] of [
@@ -158,13 +170,38 @@ describe("fetch-total-validator-earnings.js, an empty --output and --help", () =
     assert.ok(run.stderr.includes("--output <file>"), run.stderr);
   });
 
-  it("answers --help with exit code 0 in a folder whose config.json is refused", async () => {
-    const run = await runScript({
-      rpcUrl: "http://127.0.0.1:1",
-      config: { requestTimeoutSeconds: 0 },
+  it("answers --help with exit code 0, its defaults the shipped ones, read from config-example.json, in a folder whose config.json is refused", () => {
+    const run = runScriptCopy({
+      shippedText: JSON.stringify({
+        ...COMMITTED_SHIPPED,
+        rpcUrl: "https://rpc.moved.example",
+      }),
+      configText: JSON.stringify({ requestTimeoutSeconds: 0 }),
       args: ["--help"],
     });
-    assert.equal(run.code, 0);
+    assert.equal(run.status, 0, run.stderr);
     assert.match(run.stdout, /^Usage: /m);
+    assert.ok(
+      run.stdout
+        .replace(/\s+/g, " ")
+        .includes('(default: "https://rpc.moved.example")'),
+      run.stdout,
+    );
+  });
+
+  it("stops every run, --help among them, with exit code 1, naming the setting, when config-example.json leaves one out", () => {
+    const { rpcUrl, ...rest } = COMMITTED_SHIPPED;
+    assert.equal(typeof rpcUrl, "string");
+    const run = runScriptCopy({
+      shippedText: JSON.stringify(rest),
+      configText: "{}",
+      args: ["--help"],
+    });
+    assert.equal(run.status, 1);
+    assert.equal(run.stdout, "");
+    assert.equal(
+      run.stderr,
+      "Error: config-example.json → rpcUrl is missing\n",
+    );
   });
 });
