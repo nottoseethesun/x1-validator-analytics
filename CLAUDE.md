@@ -81,8 +81,10 @@ script's settings are `config.json`, in the folder it runs in, over the
 shipped defaults in `config-example.json` at the repo's top, which must
 hold every setting the script reads. When the shipped defaults are
 refused, every run stops, `--help` among them. Before the script takes a setting,
-crypto-price-fetchers' `readSettingsFile`
-(`crypto-price-fetchers/lib/settings-file`) checks each file against its
+crypto-price-fetchers' shared reader of settings files
+(`crypto-price-fetchers/lib/settings-file`), which every tool of the
+owner's projects reads its settings with, keeping no copy of its steps
+(the owner's rule), checks each file against its
 JSON Schema, `SETTINGS_SCHEMA` in `settings/configLoader.js`, a description in JSON
 of the keys the file may hold and the kind of value each takes, built from
 crypto-price-fetchers' kinds of value
@@ -93,10 +95,11 @@ a value of the wrong kind, or a setting the shipped defaults leave out
 stops the run, with every problem listed, one line each; a value is
 refused, never corrected. A folder without `config.json` gives the
 shipped defaults, with a notice. `config-example.json`, which git keeps
-and never ignores, holds the same settings as the committed
-`config.json`, the repo's defaults, and crypto-price-fetchers'
-`configExampleProblems`, in `test/repo-checks.test.js`, holds the two to
-each other. The schema names only the
+and never ignores, holds the repo's defaults; `config.json` at the top is
+the owner's, which git ignores, and no `config.json` is committed (the
+owner's rule), which crypto-price-fetchers' `configExampleProblems`, in
+`test/repo-checks.test.js`, holds the repo to. No test reads the owner's
+`config.json`. The schema names only the
 keys the script reads, and `apiKeys`, which the key store reads; a key is
 added to it with the owner's go-ahead.
 
@@ -233,9 +236,9 @@ GeckoTerminal served locally. `docs/engineering.md` lists them.
 crypto-price-fetchers' checks (`crypto-price-fetchers/lib/repo-checks`):
 every EVM address in EIP-55's form, every npm target named in
 `docs/project-commands.md`, every test file and helper named in the
-docs, every link in a doc pointing at a file, folder or heading the repo keeps, and every path in a code span that starts at the doc's own folder, with `.` or `..` as its first part, at a file or folder it keeps, and a `config-example.json`
-beside `config.json`, holding
-what it holds.
+docs, every link in a doc pointing at a file, folder or heading the repo keeps, and every path in a code span that starts at the doc's own folder, with `.` or `..` as its first part, at a file or folder it keeps, no committed
+`config.json`, and a `config-example.json` beside the one the
+`.gitignore` names.
 
 ```bash
 npm ci

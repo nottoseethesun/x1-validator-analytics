@@ -20,8 +20,10 @@ import { GECKO_TERMINAL_API_URL } from "crypto-price-fetchers/dex-prices/geckote
 import { loadConfig, readShippedSettings } from "../settings/configLoader.js";
 import { isPublicKey } from "../settings/public-key.js";
 
-/** The repo's own config.json. */
-const REPO_CONFIG = fileURLToPath(new URL("../config.json", import.meta.url));
+/** The shipped defaults' file, at the repo's top. */
+const SHIPPED_FILE = fileURLToPath(
+  new URL("../config-example.json", import.meta.url),
+);
 
 /** The shipped defaults, as committed. */
 const SHIPPED = JSON.parse(
@@ -64,12 +66,8 @@ describe("readShippedSettings", () => {
 });
 
 describe("loadConfig", () => {
-  it("takes the repo's config.json, which holds to the schema", () => {
-    const committed = JSON.parse(fs.readFileSync(REPO_CONFIG, "utf8"));
-    assert.deepEqual(loadConfig(SHIPPED, REPO_CONFIG), {
-      ...SHIPPED,
-      ...committed,
-    });
+  it("takes the shipped config-example.json as a config.json, since it holds to the schema", () => {
+    assert.deepEqual(loadConfig(SHIPPED, SHIPPED_FILE), SHIPPED);
   });
 
   it("lays each setting of config.json over the same shipped default", () => {
@@ -140,10 +138,9 @@ describe("isPublicKey", () => {
   });
 });
 
-describe("config.json", () => {
+describe("config-example.json", () => {
   it("holds only settings a program of the repo reads", () => {
-    const config = JSON.parse(fs.readFileSync(REPO_CONFIG, "utf8"));
-    assert.deepEqual(Object.keys(config).sort(), [
+    assert.deepEqual(Object.keys(SHIPPED).sort(), [
       "apiKeys",
       "epochs",
       "geckoTerminalApiUrl",

@@ -148,7 +148,8 @@ none. Should a service that takes one be added, its key is kept in
 `api-keys.json` here, which git ignores, encrypted with a password you
 choose, by crypto-price-fetchers' key store, which keeps keys as LP Ranger,
 the owner's bot that manages his 9mm V3 liquidity positions, keeps its own.
-The top `config.json` lists the services under `apiKeys`; this repo's
+The top `config-example.json` lists the services under `apiKeys`, and a
+list in your own `config.json` beside it takes its place; this repo's
 `npm run api-keys` runs the store's key manager, which lists their keys,
 never showing their characters, and saves each one asked for. A key is
 never a setting in a file, nor a command-line argument.
@@ -191,10 +192,9 @@ git pull
 npm ci
 ```
 
-A `config.json` you changed is a file git keeps: when a newer commit
-changes it too, `git pull` stops rather than write over your change, and
-`git stash`, then `git pull`, then `git stash pop` carries your change
-across.
+Your `config.json` is yours alone: git ignores it, so `git pull` never
+touches it, and a newer commit's defaults reach you through
+`config-example.json`, under the settings your file sets.
 
 ### Versions of crypto-price-fetchers
 

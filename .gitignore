@@ -3,6 +3,10 @@
 api-keys.json
 api-keys.json.tmp
 
+# The owner's own settings, laid over the shipped defaults in
+# config-example.json, which git keeps
+/config.json
+
 # The owner's own files: those the script writes in its output/ folder,
 # by kind (output/csv/, output/json/). Git keeps each folder by its
 # .gitkeep, an empty file, and nothing else in it: the first rule ignores

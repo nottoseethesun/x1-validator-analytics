@@ -10,8 +10,9 @@
  * the same one there, so the file needs only the settings that differ,
  * and a run in a folder without one takes the shipped defaults, with a
  * notice. Before the script takes a setting, crypto-price-fetchers'
- * `readSettingsFile` (`crypto-price-fetchers/lib/settings-file`) checks
- * each file against `SETTINGS_SCHEMA`, a JSON Schema built from
+ * shared reader of settings files (`crypto-price-fetchers/lib/settings-file`),
+ * which every tool of the owner's projects reads its settings with,
+ * checks each file against `SETTINGS_SCHEMA`, a JSON Schema built from
  * crypto-price-fetchers' kinds of value
  * (`crypto-price-fetchers/lib/settings-schema`), as LP Ranger checks its
  * settings: a file that is not JSON, a setting the script does not read,
@@ -32,7 +33,11 @@
 
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
-import { readSettingsFile } from "crypto-price-fetchers/lib/settings-file";
+import {
+  laySettings,
+  readOwnSettings,
+  readShippedSettings as readShippedFile,
+} from "crypto-price-fetchers/lib/settings-file";
 import { KINDS } from "crypto-price-fetchers/lib/settings-schema";
 import { PUBLIC_KEY_FORMATS, PUBLIC_KEY } from "./public-key.js";
 
@@ -73,12 +78,6 @@ export const SETTINGS_SCHEMA = Object.freeze({
   },
 });
 
-/** The JSON Schema of the shipped defaults: `SETTINGS_SCHEMA`, with every setting required. */
-const SHIPPED_SCHEMA = Object.freeze({
-  ...SETTINGS_SCHEMA,
-  required: Object.keys(SETTINGS_SCHEMA.properties),
-});
-
 /**
  * Reads the shipped defaults, checked against the schema, with every
  * setting required.
@@ -88,11 +87,11 @@ const SHIPPED_SCHEMA = Object.freeze({
  * @throws {Error} When the file is missing, cannot be read, is not JSON, or has a problem the schema finds, a setting left out among them, every problem listed
  */
 export function readShippedSettings(file = SHIPPED_FILE) {
-  return readSettingsFile(file, {
-    required: true,
-    schema: SHIPPED_SCHEMA,
+  return readShippedFile({
+    shippedFile: file,
+    schema: SETTINGS_SCHEMA,
     formats: PUBLIC_KEY_FORMATS,
-    name: "config-example.json",
+    shippedName: "config-example.json",
   });
 }
 
@@ -114,10 +113,11 @@ export function loadConfig(
   if (!fs.existsSync(file)) {
     warn(`No ${file} in this folder: the run takes the shipped defaults.`);
   }
-  const own = readSettingsFile(file, {
+  const own = readOwnSettings({
+    ownFile: file,
     schema: SETTINGS_SCHEMA,
     formats: PUBLIC_KEY_FORMATS,
-    name: SETTINGS_FILE,
+    ownName: SETTINGS_FILE,
   });
-  return { ...shipped, ...own };
+  return laySettings(shipped, own);
 }
