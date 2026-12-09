@@ -49,5 +49,10 @@
   "license": "Apache-2.0",
   "engines": {
     "node": ">=24"
+  },
+  "overrides": {
+    "ethers": {
+      "ws": "^8.23.0"
+    }
   }
 }
