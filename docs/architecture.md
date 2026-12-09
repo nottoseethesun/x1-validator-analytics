@@ -149,8 +149,9 @@ times that written price, to four, so each row multiplies out as shown.
 The script sends no api key: GeckoTerminal and the X1 endpoint take none.
 The repo is ready for one all the same, through crypto-price-fetchers' key
 store, set up as in pulsechain-analytics and pulsechain-validator-analytics,
-the owner's other projects that install it: the top `config.json` lists the
-services whose keys the programs send, under `apiKeys`, empty today; this
+the owner's other projects that install it: the top `config-example.json` lists the
+services whose keys the programs send, under `apiKeys`, empty today, and
+a `config.json` beside it may change them; this
 repo's `npm run api-keys` runs the store's key manager, and
 `bin/unlock-api-keys.sh`, a script in the repo's `bin/` and a copy of
 crypto-price-fetchers', keeps the password for a terminal. A key would be

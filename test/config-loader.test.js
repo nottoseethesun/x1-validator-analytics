@@ -4,7 +4,8 @@
  * @module test/config-loader.test
  *
  * The settings files are written in a temp folder of the test's own,
- * removed afterwards; the repo's own `config.json` is read, never written.
+ * removed afterwards; the repo's own `config-example.json` is read, never
+ * written.
  */
 
 import { after, describe, it } from "node:test";
@@ -16,8 +17,10 @@ import { fileURLToPath } from "node:url";
 import { DEFAULTS, loadConfig } from "../settings/configLoader.js";
 import { isPublicKey } from "../settings/public-key.js";
 
-/** The repo's own config.json. */
-const REPO_CONFIG = fileURLToPath(new URL("../config.json", import.meta.url));
+/** The repo's own config-example.json, the example of config.json's settings. */
+const REPO_EXAMPLE = fileURLToPath(
+  new URL("../config-example.json", import.meta.url),
+);
 
 const folder = fs.mkdtempSync(path.join(os.tmpdir(), "x1-config-loader-"));
 after(() => fs.rmSync(folder, { recursive: true, force: true }));
@@ -36,9 +39,9 @@ function settingsFile(name, settings) {
 }
 
 describe("loadConfig", () => {
-  it("takes the repo's config.json, which holds to the schema", () => {
-    const committed = JSON.parse(fs.readFileSync(REPO_CONFIG, "utf8"));
-    assert.deepEqual(loadConfig(REPO_CONFIG), { ...DEFAULTS, ...committed });
+  it("takes the repo's config-example.json, which holds to the schema", () => {
+    const example = JSON.parse(fs.readFileSync(REPO_EXAMPLE, "utf8"));
+    assert.deepEqual(loadConfig(REPO_EXAMPLE), { ...DEFAULTS, ...example });
   });
 
   it("lays each setting of config.json over the same default", () => {
@@ -109,10 +112,10 @@ describe("isPublicKey", () => {
   });
 });
 
-describe("config.json", () => {
+describe("config-example.json", () => {
   it("holds only settings a program of the repo reads", () => {
-    const config = JSON.parse(fs.readFileSync(REPO_CONFIG, "utf8"));
-    assert.deepEqual(Object.keys(config).sort(), [
+    const example = JSON.parse(fs.readFileSync(REPO_EXAMPLE, "utf8"));
+    assert.deepEqual(Object.keys(example).sort(), [
       "apiKeys",
       "epochs",
       "liquidityPoolAddress",

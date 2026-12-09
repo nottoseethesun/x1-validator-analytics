@@ -67,7 +67,8 @@ repo's `output/`.
 The script sends no api key today. Should it come to, the key is kept as
 crypto-price-fetchers' key store keeps keys
 (`crypto-price-fetchers/api-key-store`): the service is listed in the top
-`config.json` under `apiKeys`, `npm run api-keys` runs the manager
+`config-example.json` under `apiKeys`, which the owner's `config.json` may
+change, `npm run api-keys` runs the manager
 (`bin/end-user/manage-api-keys.js`), and `source ./bin/unlock-api-keys.sh`, a
 script in `bin/`, keeps the password for a terminal.
 `bin/unlock-api-keys.sh` is a copy of crypto-price-fetchers', which a
@@ -88,11 +89,12 @@ settings: Ajv, an npm package that checks JSON against a schema, on draft
 2020-12, strict. A file that is not JSON, a key the schema does not name,
 or a value of the wrong kind stops the run, with every problem listed, one
 line each; a value is refused, never corrected. A folder without
-`config.json` gives the defaults, with a notice. `config-example.json`,
-beside it, which git keeps and never ignores, holds the same settings as
-the committed `config.json`, the repo's defaults; no program reads it,
-and crypto-price-fetchers' `configExampleProblems`, in
-`test/repo-checks.test.js`, holds the two to each other. The schema names only the
+`config.json` gives the defaults, with a notice. `config.json` is the
+owner's own, which git ignores; `config-example.json`, beside it, which
+git keeps and never ignores, holds the repo's defaults, the example of
+its settings, and the key manager reads its `apiKeys`; the script does
+not read it. crypto-price-fetchers' `configExampleProblems`, in
+`test/repo-checks.test.js`, refuses a committed `config.json`. The schema names only the
 keys the script reads, and `apiKeys`, which the key store reads; a key is
 added to it with the owner's go-ahead.
 
@@ -229,9 +231,8 @@ GeckoTerminal served locally. `docs/engineering.md` lists them.
 crypto-price-fetchers' checks (`crypto-price-fetchers/lib/repo-checks`):
 every EVM address in EIP-55's form, every npm target named in
 `docs/project-commands.md`, every test file and helper named in the
-docs, every link in a doc pointing at a file, folder or heading the repo keeps, and every path in a code span that starts at the doc's own folder, with `.` or `..` as its first part, at a file or folder it keeps, and a `config-example.json`
-beside `config.json`, holding
-what it holds.
+docs, every link in a doc pointing at a file, folder or heading the repo keeps, and every path in a code span that starts at the doc's own folder, with `.` or `..` as its first part, at a file or folder it keeps, no committed `config.json`, and a
+`config-example.json`, which git keeps, beside each `config.json`.
 
 ```bash
 npm ci

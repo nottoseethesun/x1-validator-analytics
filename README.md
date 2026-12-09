@@ -52,7 +52,8 @@ running totals, and a summary to a second file.
 
 The key manager of crypto-price-fetchers, the owner's repo of code his
 projects share, which [Install](#install) brings: it lists the api keys
-the top `config.json` names, saved or not, never showing a key's
+the top `config-example.json` names, or your `config.json` beside it,
+saved or not, never showing a key's
 characters, and
 saves each key typed, encrypted with your password. The script sends no
 key today, so the list is empty.
@@ -148,7 +149,8 @@ none. Should a service that takes one be added, its key is kept in
 `api-keys.json` here, which git ignores, encrypted with a password you
 choose, by crypto-price-fetchers' key store, which keeps keys as LP Ranger,
 the owner's bot that manages his 9mm V3 liquidity positions, keeps its own.
-The top `config.json` lists the services under `apiKeys`; this repo's
+The top `config-example.json` lists the services under `apiKeys`, which
+your `config.json` beside it may change; this repo's
 `npm run api-keys` runs the store's key manager, which lists their keys,
 never showing their characters, and saves each one asked for. A key is
 never a setting in a file, nor a command-line argument.
@@ -191,10 +193,9 @@ git pull
 npm ci
 ```
 
-A `config.json` you changed is a file git keeps: when a newer commit
-changes it too, `git pull` stops rather than write over your change, and
-`git stash`, then `git pull`, then `git stash pop` carries your change
-across.
+`config.json` is yours: git ignores it, so `git pull` never changes it.
+To change a setting, copy `config-example.json` to `config.json` and
+edit the copy.
 
 ### Versions of crypto-price-fetchers
 
@@ -291,7 +292,8 @@ node bin/end-user/fetch-total-validator-earnings.js --vote-pubkey <vote-account>
 npm run api-keys
 ```
 
-This lists each key the top `config.json` names, saved or not, never
+This lists each key the top `config-example.json` names, or your
+`config.json` beside it, saved or not, never
 showing its characters, and asks for each one not saved: `npm run
 api-keys` runs `bin/end-user/manage-api-keys.js`, the key manager. The script
 sends no key today, so it lists none.

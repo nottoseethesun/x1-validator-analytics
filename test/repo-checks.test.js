@@ -56,7 +56,7 @@ describe("the repo's tracked files", () => {
     assert.deepEqual(localReferencesMissing(REPO_TOP), []);
   });
 
-  it("ship a config-example.json beside each config.json, holding what a committed config.json holds", () => {
+  it("commit no config.json, and ship a config-example.json, which git keeps, beside each config.json", () => {
     assert.deepEqual(configExampleProblems(REPO_TOP), []);
   });
 });

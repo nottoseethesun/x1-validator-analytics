@@ -1,7 +1,8 @@
 /**
  * Tests of how x1-validator-analytics keeps api keys: crypto-price-fetchers'
  * key store, with the keys this repo's programs send listed in its top
- * `config.json`, its key manager, and its copy of `bin/unlock-api-keys.sh`.
+ * `config-example.json`, its key manager, and its copy of
+ * `bin/unlock-api-keys.sh`.
  * @module test/api-keys.test
  *
  * The manager runs with a key file of its own in a temp folder, removed
@@ -21,7 +22,7 @@ import { readNeededKeys } from "crypto-price-fetchers/api-key-store";
 const REPO_TOP = fileURLToPath(new URL("..", import.meta.url));
 
 describe("the api keys", () => {
-  it("are none today, as config.json lists them: GeckoTerminal and the X1 endpoint take no key", () => {
+  it("are none today, as config-example.json lists them: GeckoTerminal and the X1 endpoint take no key", () => {
     assert.deepEqual(readNeededKeys(REPO_TOP), []);
   });
 
@@ -59,7 +60,7 @@ describe("the api keys", () => {
       assert.equal(run.status, 0, run.stderr);
       assert.equal(
         run.stdout,
-        "The project's config.json lists no service, so it keeps no api key.\n",
+        "The project's apiKeys lists no service, so it keeps no api key.\n",
       );
       assert.deepEqual(fs.readdirSync(folder), []);
     } finally {
