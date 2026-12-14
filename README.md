@@ -120,8 +120,8 @@ from made-up hourly candles.
 - A terminal.
 - Node 24 or later, from [nodejs.org](https://nodejs.org/), with npm, the
   package manager that comes with it, which installs a project's packages
-  and runs the commands its `package.json` names. The repo is tested on
-  Node 24 and 26.
+  and runs the commands its `package.json` names. The repo is built and
+  tested with npm 12, on Node 24 and 26.
 - git, the version-control program, to clone the repo from GitHub, the
   website that hosts it.
 - The public key of the validator's vote account.

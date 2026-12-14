@@ -207,6 +207,9 @@ credentials in files). It must pass before a commit and a push; husky, the
 package that runs scripts at git's hooks, runs `npm run lint` before each
 commit. CI runs `npm run check` on both supported versions of Node (below),
 in `ci.yml`, each run stopped at 20 minutes (`timeout-minutes`), and each audit as a job of its own (`security-audit.yml`).
+The repo is built with npm 12, which each of those jobs installs over the
+npm its Node bundles, and a dependency's install script runs only when
+`allowScripts` names it ([npm 12](docs/engineering.md#npm-12)).
 `main` is protected: those five checks must pass on a pull request, never
 squashed, and no branch is deleted. LP Ranger's eight steps in
 `docs/claude/CLAUDE-CI.md` take a change to `main`.
