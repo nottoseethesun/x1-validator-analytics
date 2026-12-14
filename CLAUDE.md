@@ -208,8 +208,11 @@ package that runs scripts at git's hooks, runs `npm run lint` before each
 commit. CI runs `npm run check` on both supported versions of Node (below),
 in `ci.yml`, each run stopped at 20 minutes (`timeout-minutes`), and each audit as a job of its own (`security-audit.yml`).
 `main` is protected: those five checks must pass on a pull request, never
-squashed, and no branch is deleted. LP Ranger's eight steps in
-`docs/claude/CLAUDE-CI.md` take a change to `main`.
+squashed, and no branch is deleted. A change reaches `main` by
+[the eight steps](docs/engineering.md#the-eight-steps-to-main), LP
+Ranger's, copied with this repo's gate and checks; when LP Ranger's
+`docs/claude/CLAUDE-CI.md` changes, the copy is brought up to date by
+hand.
 
 ## Supported versions of Node
 
