@@ -213,8 +213,11 @@ The repo is built with npm 12, which each of those jobs installs over the
 npm its Node bundles, and a dependency's install script runs only when
 `allowScripts` names it ([npm 12](docs/engineering.md#npm-12)).
 `main` is protected: those five checks must pass on a pull request, never
-squashed, and no branch is deleted. LP Ranger's eight steps in
-`docs/claude/CLAUDE-CI.md` take a change to `main`.
+squashed, and no branch is deleted. A change reaches `main` by
+[the eight steps](docs/engineering.md#the-eight-steps-to-main), LP
+Ranger's, copied with this repo's gate and checks; when LP Ranger's
+`docs/claude/CLAUDE-CI.md` changes, the copy is brought up to date by
+hand.
 
 ## Supported versions of Node
 
