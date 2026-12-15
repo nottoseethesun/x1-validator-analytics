@@ -106,13 +106,12 @@ added to it with the owner's go-ahead.
 
 ## crypto-price-fetchers
 
-`package.json` installs crypto-price-fetchers from GitHub, following its
-main branch (`#main`); `package-lock.json` keeps the commit installed.
-crypto-price-fetchers' versions tool, which this repo runs as
-`npm run github-project-deps -- main|release`, sets the ref to `#main` or
-`#semver:*` (the latest release) and makes the lockfile again; the tool
-lives there, and this repo keeps no copy. `test/dependencies.test.js` holds
-both to that.
+`package.json` installs crypto-price-fetchers from npm, by a range of its
+versions; `package-lock.json` keeps the version installed, and
+[crypto-price-fetchers](docs/architecture.md#crypto-price-fetchers) says
+how a newer one is taken. No dependency comes from git or a url, which
+npm 12 refuses (the owner's rule); `test/dependencies.test.js` holds the
+repo to both.
 
 ## Docs
 
@@ -196,17 +195,23 @@ JavaScript against rules, here LP Ranger's and crypto-price-fetchers'
 form of Markdown files; Prettier, which formats code; actionlint, which
 checks the GitHub Actions workflow files, run from its official release by
 crypto-price-fetchers' bin `run-actionlint`, which refuses an archive whose
-SHA-256 differs from the one it pins; and knip, which finds files nothing
+SHA-256 differs from the one it pins; zizmor, which checks the workflows
+for security problems and fails on a finding of high severity, run from
+its official release by crypto-price-fetchers' bin `run-zizmor`, which
+refuses an archive the same way; and knip, which finds files nothing
 uses), the tests with at least 80% of lines covered and a minute's time limit on each (`--test-timeout=60000`), and the security
 audits (npm audit, npm's check of the installed packages against known
-vulnerabilities, with `run-actionlint --check`, which checks every archive
-of that release; the security lint in `eslint-security.config.js` with
+vulnerabilities, with `run-actionlint --check` and `run-zizmor --check`,
+which check every archive of those releases; the security lint in `eslint-security.config.js` with
 crypto-price-fetchers' `no-secret-logging`, a rule that refuses printing a
 name that may hold a secret; and secretlint, which looks for keys and
 credentials in files). It must pass before a commit and a push; husky, the
 package that runs scripts at git's hooks, runs `npm run lint` before each
 commit. CI runs `npm run check` on both supported versions of Node (below),
 in `ci.yml`, each run stopped at 20 minutes (`timeout-minutes`), and each audit as a job of its own (`security-audit.yml`).
+The repo is built with npm 12, which each of those jobs installs over the
+npm its Node bundles, and a dependency's install script runs only when
+`allowScripts` names it ([npm 12](docs/engineering.md#npm-12)).
 `main` is protected: those five checks must pass on a pull request, never
 squashed, and no branch is deleted. A change reaches `main` by
 [the eight steps](docs/engineering.md#the-eight-steps-to-main), LP

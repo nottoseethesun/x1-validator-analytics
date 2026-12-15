@@ -31,6 +31,7 @@ manages his 9mm V3 liquidity positions: its `CLAUDE.md` and
   - [Test Helpers](#test-helpers)
 - [Security Audits](#security-audits)
 - [Dead Code Detection](#dead-code-detection)
+- [npm 12](#npm-12)
 - [CI and Branch Protection](#ci-and-branch-protection)
   - [The Eight Steps to `main`](#the-eight-steps-to-main)
 - [Known Bugs](#known-bugs)
@@ -44,20 +45,21 @@ support) version, today 26, and the version two majors before it, today
 24. Every tool, every test and every npm command runs on both, and CI runs
 the gate on each (below).
 
-A working copy needs Node 24 or later and the repo's packages. From the
-repo's top folder:
+A working copy needs npm 12, which runs on Node 24 from 24.15 and on
+Node 26 ([npm 12](#npm-12)), and the repo's packages. From the repo's top
+folder:
 
 ```bash
+npm install --global npm@12   # npm 12, over the npm Node comes with, once
 npm ci
 npm run check
 ```
 
 `npm ci` installs crypto-price-fetchers, the owner's repo of code his
-projects share, too, from GitHub, at the commit `package-lock.json` keeps
-for its main branch: no other step installs it. Its versions tool, which
-this repo runs as `npm run github-project-deps`, moves it: `-- main` to
-main's newest commit, and `-- release` to its latest release (see
-[crypto-price-fetchers](architecture.md#crypto-price-fetchers)).
+projects share, too, from npm, at the version `package-lock.json` keeps:
+no other step installs it
+([crypto-price-fetchers](architecture.md#crypto-price-fetchers) says how
+a newer one is taken).
 
 ---
 
@@ -156,7 +158,7 @@ and from the repo's top folder:
 ## The Gate: `npm run check`
 
 `npm run check` runs every gate, in order, and stops at the first that
-fails: the lint, the tests with coverage, then the four security audits. It
+fails: the lint, the tests with coverage, then the five security audits. It
 must pass before every commit and push, and CI runs it on Node 26, the
 newest LTS (long-term support) version, and on Node 24, the oldest the repo
 supports.
@@ -167,9 +169,9 @@ supports.
 
 The lint checks each file's form before any test runs: the rules the code
 follows, its formatting, the workflows, and files nothing uses.
-`npm run lint` runs five tools: four npm packages, and actionlint, a
-program its author publishes for each system, which the table's fourth
-row explains:
+`npm run lint` runs six tools: four npm packages, and actionlint and
+zizmor, programs their authors publish for each system, which the
+table's fourth and fifth rows explain:
 
 | Tool | Configured in | What it does, and what it holds the repo to |
 | ---- | ------------- | ------------------------------------------- |
@@ -177,6 +179,7 @@ row explains:
 | markdownlint | `.markdownlint-cli2.jsonc` | Checks the form of Markdown files, with LP Ranger's settings, over every Markdown file. |
 | Prettier | `.prettierrc`, `.prettierignore` | Formats code; in check mode, it fails when its formatting would change any JavaScript, JSON or YAML file. |
 | actionlint | crypto-price-fetchers' `actionlint/release.js` | Checks the GitHub Actions workflow files, in `.github/workflows/`, for mistakes in their syntax, their expressions and the shell scripts their steps run. The lint runs the official release of actionlint, rhysd's program, through `run-actionlint`, a bin of crypto-price-fetchers: the first run downloads the archive for its system, refuses it unless its SHA-256 is the one crypto-price-fetchers pins, and keeps the program in `node_modules/.cache/actionlint/`, which later runs use. |
+| zizmor | crypto-price-fetchers' `zizmor/release.js` | Checks the GitHub Actions workflows, and any action the repo defines, for security problems, and fails on a finding of high severity, such as an action named by a tag, which its owner can move to other code, rather than by a commit. The lint runs the official release of zizmor, zizmorcore's program, through `run-zizmor`, a bin of crypto-price-fetchers, on the repo's top folder with `--min-severity high`: the first run downloads the archive for its system, refuses it unless its SHA-256 is the one crypto-price-fetchers pins, and keeps the program in `node_modules/.cache/zizmor/`, which later runs use. zizmor runs with `--offline`, so it asks GitHub nothing. |
 | knip | `knip.json` | Finds files outside `test/` that nothing imports or runs, and fails on any. See [Dead Code Detection](#dead-code-detection). |
 
 husky, a package that runs scripts at git's hooks, runs `npm run lint`
@@ -231,9 +234,9 @@ Four test files run the whole script, `fetch-total-validator-earnings.test.js`, 
 | `rewards.test.js` | The report's rows, the epochs counted by outcome, the summary and the analytics metrics |
 | `csv-writer.test.js` | The rewards CSV and the analytics CSV, each starting with a UTF-8 BOM and ending with one newline, after its last row, and the labels of the reward dates and their range |
 | `api-keys.test.js` | The keys `config-example.json` lists, none today, read with no `config.json` of the owner's, the key manager, which saves and lists the api keys, and the copy of crypto-price-fetchers' `bin/unlock-api-keys.sh`, the script that keeps the password for a terminal ([The Unlock Script](#the-unlock-script)) |
-| `command-line-help.test.js` | Every command line's help, `--help` and `-h`, and its help into a pipe closed before it is written, which must end with exit code 0 and nothing on stderr: the script's, the key manager's, `bin/unlock-api-keys.sh`'s, run with bash, and those of the bins of crypto-price-fetchers the npm targets run, its versions tool and `run-actionlint`, each with its options, examples and exit codes, by crypto-price-fetchers' checks (`crypto-price-fetchers/lib/command-line-help`), each run with an empty `config.json` of the test's own at the repo's top in place of the owner's, through crypto-price-fetchers' preload of stand-in settings (`crypto-price-fetchers/lib/stand-in-settings`); and that its list holds every command line the repo runs, every bin of crypto-price-fetchers among them |
+| `command-line-help.test.js` | Every command line's help, `--help` and `-h`, and its help into a pipe closed before it is written, which must end with exit code 0 and nothing on stderr: the script's, the key manager's, `bin/unlock-api-keys.sh`'s, run with bash, and those of the bins of crypto-price-fetchers the npm targets run, `run-actionlint` and `run-zizmor`, each with its options, examples and exit codes, by crypto-price-fetchers' checks (`crypto-price-fetchers/lib/command-line-help`), each run with an empty `config.json` of the test's own at the repo's top in place of the owner's, through crypto-price-fetchers' preload of stand-in settings (`crypto-price-fetchers/lib/stand-in-settings`); and that its list holds every command line the repo runs, every bin of crypto-price-fetchers among them |
 | `repo-checks.test.js` | The repo's tracked files, by crypto-price-fetchers' checks (`crypto-price-fetchers/lib/repo-checks`): every EVM address in EIP-55's form, every npm target named in `docs/project-commands.md`, every test file and helper named in `docs/engineering.md` or in `CLAUDE.md`, every link in a doc pointing at a file, folder or heading the repo keeps, and every path in a code span that starts at the doc's own folder, at a file or folder it keeps, no committed `config.json`, and a `config-example.json` beside the one the `.gitignore` names; and that git ignores the owner's files in `output/` |
-| `dependencies.test.js` | crypto-price-fetchers installed from GitHub, following its main branch or its latest release, and `npm run github-project-deps` running its versions tool |
+| `dependencies.test.js` | crypto-price-fetchers installed from npm by a range of its versions from 2.2.0, the lockfile installing 2.2.0 or later; every dependency in `package.json`, and every package the lockfile holds, from npm's registry, none from git or a url; and no package with an install script, and no `allowScripts` |
 
 ### Test Helpers
 
@@ -279,16 +282,18 @@ Four test files run the whole script, `fetch-total-validator-earnings.test.js`, 
 
 ## Security Audits
 
-Four audits look for security problems: in the packages the repo
+Five audits look for security problems: in the packages the repo
 installs, through npm audit, npm's check of installed packages against
-known vulnerabilities; in the release of actionlint the lint runs; in the
-code, through ESLint with security rules; and in the text of every file,
-through secretlint, which looks for keys and credentials.
+known vulnerabilities; in the release of actionlint the lint runs, and in
+that of zizmor; in the code, through ESLint with security rules; and in
+the text of every file, through secretlint, which looks for keys and
+credentials.
 
 | Command | What it runs | What it catches |
 | ------- | ------------ | --------------- |
-| `npm run audit:deps` | `npm audit --audit-level=high --omit=dev`, then `npm run audit:actionlint` | Known vulnerabilities, of high severity or worse, in the packages that ship; then what the next row says. |
+| `npm run audit:deps` | `npm audit --audit-level=high --omit=dev`, then `npm run audit:actionlint` and `npm run audit:zizmor` | Known vulnerabilities, of high severity or worse, in the packages that ship; then what the next two rows say. |
 | `npm run audit:actionlint` | `run-actionlint --check`: downloads every archive of the actionlint release crypto-price-fetchers pins | An archive that cannot be downloaded, or whose SHA-256 differs from the one pinned. npm audit does not cover actionlint, which is no npm package; the lint makes the same check on the one archive it runs. |
+| `npm run audit:zizmor` | `run-zizmor --check`: downloads every archive of the zizmor release crypto-price-fetchers pins | An archive that cannot be downloaded, or whose SHA-256, or its program's, differs from the one pinned. npm audit does not cover zizmor, which is no npm package; the lint makes the same check on the one archive it runs. |
 | `npm run audit:security` | ESLint with `eslint-security.config.js` | Code open to attack (eslint-plugin-security), strings that look like keys (eslint-plugin-no-secrets), and printing a name that may hold a secret (`no-secret-logging`, from crypto-price-fetchers). |
 | `npm run audit:secrets` | secretlint, with `.secretlintrc.json` and `.secretlintignore` | Keys and credentials in any file. |
 
@@ -314,6 +319,30 @@ exports are not gated.
 
 ---
 
+## npm 12
+
+The repo is built with npm 12, whose defaults limit what an install
+fetches and runs, as npm 12.0.0's release notes list. An install fetches
+no dependency from git or from a url (`allow-git` and `allow-remote` are
+`none`), so every dependency, crypto-price-fetchers among them, comes
+from npm's registry, by a range of versions (`test/dependencies.test.js`
+holds them to it). And it runs no dependency's install script, its `preinstall`,
+`install` or `postinstall`, unless `allowScripts`, in `package.json`,
+names the package; `npm install-scripts ls` lists each installed package
+whose script `allowScripts` does not name. No package the repo installs
+has an install script, so `package.json` has no `allowScripts`.
+
+npm 12 runs on Node 24 from 24.15, and on Node 26. Node 24 and 26 come
+with npm 11, so a working copy installs npm 12 over it once, as
+[Quick Start](#quick-start) does, and each job of CI installs it after
+setting up Node: the major version `NPM_VERSION` names at the top of its
+workflow. zizmor reports that step, of low severity, as a package
+installed outside a lockfile; the lint fails only on a finding of high
+severity ([Lint](#lint)). A newer major version of npm changes
+`NPM_VERSION` in `ci.yml` and `security-audit.yml`, and the docs.
+
+---
+
 ## CI and Branch Protection
 
 CI runs the gate again on GitHub, so a change reaches `main` only after it
@@ -322,8 +351,8 @@ request to `main`, and by hand:
 
 | Workflow | Job | Runs |
 | -------- | --- | ---- |
-| `ci.yml` | check-latest-nodejs-lts (Node 26), check-oldest-nodejs-supported (Node 24) | `npm run check`. |
-| `security-audit.yml` | Dependency Audit, Security Lint, Secret Scan | Each audit as a job of its own; Dependency Audit runs `npm run audit:deps`, so the check of actionlint's archives with it. |
+| `ci.yml` | check-latest-nodejs-lts (Node 26), check-oldest-nodejs-supported (Node 24) | `npm run check`, after installing npm 12, then the repo's packages. |
+| `security-audit.yml` | Dependency Audit, Security Lint, Secret Scan | Each audit as a job of its own, after installing npm 12, then the repo's packages; Dependency Audit runs `npm run audit:deps`, so the checks of actionlint's and zizmor's archives with it. |
 
 The two checks of `ci.yml` are named for their roles, not their Node
 versions, so moving to newer versions renames no check. Each stops at 20
@@ -387,6 +416,13 @@ The rules of the steps:
   shows the five passed before `gh pr merge` runs.
 - Never delete a branch: `gh pr merge` runs without `--delete-branch`. A
   branch costs nothing and keeps its history.
+
+The two workflows name each action they run by the commit of one of its
+releases, with the release in a comment, as
+`actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0`: the
+owner of an action can move a tag, such as `v6`, to other code, while a
+commit's name is a hash of its files, so it always names the same code.
+zizmor, in the lint, fails on an action named by a tag ([Lint](#lint)).
 
 ---
 
