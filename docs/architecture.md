@@ -170,9 +170,10 @@ This repo installs
 [crypto-price-fetchers](https://github.com/nottoseethesun/crypto-price-fetchers)
 from npm, as a dependency `npm install` installs, for the GeckoTerminal
 client, the key store, the lint rules against printing a secret and
-against a default made with `||` (`no-or-default`), `run-actionlint`,
-which runs actionlint, the checker of GitHub Actions workflow files, from
-its official release, refused unless its SHA-256 and its program's are the
+against a default made with `||` (`no-or-default`), `run-actionlint` and
+`run-zizmor`, which run actionlint, the checker of GitHub Actions workflow
+files, and zizmor, their checker for security problems, each from its
+official release, refused unless its SHA-256 and its program's are the
 ones crypto-price-fetchers pins, the checks of a settings file against its
 JSON Schema and the option parsers made from the same kinds of value, the
 helper that ends a command line quietly when its output closes,

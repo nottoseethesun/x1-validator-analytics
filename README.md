@@ -175,10 +175,11 @@ git ls-remote https://github.com/nottoseethesun/x1-validator-analytics.git main
 
 `npm ci` downloads every package from npm's registry, checks each against
 the hash `package-lock.json` keeps for it, its `integrity`, and stops when
-one differs. actionlint, the checker of GitHub Actions
-workflow files that the lint runs, is downloaded by crypto-price-fetchers'
-bin `run-actionlint`, which refuses it unless its SHA-256 is the one that
-repo pins.
+one differs. actionlint and zizmor, the checkers of GitHub Actions
+workflow files that the lint runs, the second for security problems, are
+downloaded by crypto-price-fetchers' bins `run-actionlint` and
+`run-zizmor`, which refuse each unless its SHA-256 is the one that repo
+pins.
 
 ---
 
@@ -327,8 +328,8 @@ The gate, LP Ranger's, runs the lint, the tests and the security audits,
 and must pass before every commit and push. The lint runs ESLint, which
 checks JavaScript against rules; markdownlint, which checks the form of
 Markdown files; the check of Prettier, a program that formats code;
-actionlint; and knip, which finds files nothing uses. From the repo's top
-folder, after the install:
+actionlint; zizmor; and knip, which finds files nothing uses. From the
+repo's top folder, after the install:
 
 ```bash
 npm run lint      # the linters above

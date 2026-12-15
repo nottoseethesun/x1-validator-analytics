@@ -195,11 +195,14 @@ JavaScript against rules, here LP Ranger's and crypto-price-fetchers'
 form of Markdown files; Prettier, which formats code; actionlint, which
 checks the GitHub Actions workflow files, run from its official release by
 crypto-price-fetchers' bin `run-actionlint`, which refuses an archive whose
-SHA-256 differs from the one it pins; and knip, which finds files nothing
+SHA-256 differs from the one it pins; zizmor, which checks the workflows
+for security problems and fails on a finding of high severity, run from
+its official release by crypto-price-fetchers' bin `run-zizmor`, which
+refuses an archive the same way; and knip, which finds files nothing
 uses), the tests with at least 80% of lines covered and a minute's time limit on each (`--test-timeout=60000`), and the security
 audits (npm audit, npm's check of the installed packages against known
-vulnerabilities, with `run-actionlint --check`, which checks every archive
-of that release; the security lint in `eslint-security.config.js` with
+vulnerabilities, with `run-actionlint --check` and `run-zizmor --check`,
+which check every archive of those releases; the security lint in `eslint-security.config.js` with
 crypto-price-fetchers' `no-secret-logging`, a rule that refuses printing a
 name that may hold a secret; and secretlint, which looks for keys and
 credentials in files). It must pass before a commit and a push; husky, the

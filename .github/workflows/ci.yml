@@ -5,7 +5,7 @@
 # A `check` job for each Node version the repo supports installs npm 12,
 # the major version of npm the repo is built with, and runs
 # `npm run check`, the single gate:
-# lint (ESLint, markdownlint, Prettier, actionlint, knip) → the tests, with
+# lint (ESLint, markdownlint, Prettier, actionlint, zizmor, knip) → the tests, with
 # 80% line coverage → the security audits (npm audit, the security lint,
 # secretlint).
 #

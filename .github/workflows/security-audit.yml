@@ -1,7 +1,7 @@
 # .github/workflows/security-audit.yml
 #
-# The four security audits, as three separate jobs, npm audit with the
-# check of actionlint's release in one, so that each job can be
+# The five security audits, as three separate jobs, npm audit with the
+# checks of actionlint's and zizmor's releases in one, so that each job can be
 # required on its own in main's branch protection: LP Ranger's. Each also
 # runs in `npm run check`.
 
