@@ -73,7 +73,6 @@ key today, so the list is empty.
   - [Api Keys](#api-keys)
 - [Optional: Verify Download](#optional-verify-download)
 - [Update](#update)
-  - [Versions of crypto-price-fetchers](#versions-of-crypto-price-fetchers)
 - [Uninstall](#uninstall)
 - [Run](#run)
   - [fetch-total-validator-earnings.js](#fetch-total-validator-earningsjs-1)
@@ -139,7 +138,7 @@ cd x1-validator-analytics
 npm ci
 ```
 
-It installs everything the script needs, including, from GitHub,
+It installs everything the script needs, including, from npm,
 crypto-price-fetchers: its key store, and its GeckoTerminal client, which
 prices XNT.
 
@@ -174,10 +173,9 @@ git rev-parse HEAD
 git ls-remote https://github.com/nottoseethesun/x1-validator-analytics.git main
 ```
 
-`npm ci` checks every package it downloads from npm's registry against
+`npm ci` downloads every package from npm's registry, checks each against
 the hash `package-lock.json` keeps for it, its `integrity`, and stops when
-one differs. crypto-price-fetchers comes from GitHub instead, at the
-commit the lockfile names. actionlint, the checker of GitHub Actions
+one differs. actionlint, the checker of GitHub Actions
 workflow files that the lint runs, is downloaded by crypto-price-fetchers'
 bin `run-actionlint`, which refuses it unless its SHA-256 is the one that
 repo pins.
@@ -197,38 +195,6 @@ npm ci
 Your `config.json` is yours alone: git ignores it, so `git pull` never
 touches it, and a newer commit's defaults reach you through
 `config-example.json`, under the settings your file sets.
-
-### Versions of crypto-price-fetchers
-
-crypto-price-fetchers is installed straight from its GitHub project,
-rather than from npm's registry, at the commit the lockfile names, so
-this step is optional. `package.json` names it with a ref:
-`#main`, its main branch, which this repo follows, or `#semver:*`, its
-latest release, its highest version tag. `package-lock.json` keeps the
-commit the ref named when the lockfile was made, and `npm ci` installs
-that commit.
-
-crypto-price-fetchers also holds the tool that moves it: its versions
-tool, which this repo runs as `npm run github-project-deps`. It sets the
-ref, then makes `package-lock.json` again from a fresh `node_modules`. If
-the install fails, `package.json` and `package-lock.json` go back as they
-were, and `node_modules` is installed again from them. The newest commit
-of main:
-
-```bash
-npm run github-project-deps -- main
-```
-
-The latest release:
-
-```bash
-npm run github-project-deps -- release
-```
-
-No release can be installed yet: every release of crypto-price-fetchers,
-the newest being 1.3.0, came before its `package.json`, so `release`
-fails, and the files go back as they were. It works once a release with a
-`package.json` is tagged.
 
 ---
 

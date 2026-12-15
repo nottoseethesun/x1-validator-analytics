@@ -5,15 +5,12 @@ validator's rewards and prices them in USD, with what each does and what to
 type. Most run through npm, the package manager of Node, the program that
 runs JavaScript outside a browser, from the repo's `package.json`, in the
 repo's top folder. The rest run with `node`, or `source`, at a terminal
-([Commands Run Without npm](#commands-run-without-npm)). Four of them run
-tools of crypto-price-fetchers, the owner's repo of code his projects
-share, which this repo installs from GitHub, the website that hosts his
-code: `api-keys`, its key manager, which saves and lists the api keys;
-`github-project-deps`, its versions tool, which moves
-crypto-price-fetchers to its newest main or its latest release; and
-`lint` and `audit:actionlint`, its `run-actionlint`, which runs
-actionlint, the checker of GitHub Actions workflow files, from its
-official release.
+([Commands Run Without npm](#commands-run-without-npm)). Three of them
+run tools of crypto-price-fetchers, the owner's repo of code his projects
+share, which this repo installs from npm's registry: `api-keys`, its key
+manager, which saves and lists the api keys; and `lint` and
+`audit:actionlint`, its `run-actionlint`, which runs actionlint, the
+checker of GitHub Actions workflow files, from its official release.
 
 Each command runs on both major versions of Node the repo supports: the
 newest LTS (long-term support) version, today 26, and the version two
@@ -29,7 +26,6 @@ gates work. This file covers how to drive them.
 - [Passing Flags](#passing-flags)
 - [Running the Script](#running-the-script)
 - [Api Keys](#api-keys)
-- [Dependency Versions](#dependency-versions)
 - [Developer Tools](#developer-tools)
 - [Test](#test)
 - [Commands That Are Usually Not Run Alone](#commands-that-are-usually-not-run-alone)
@@ -79,17 +75,6 @@ should a service that takes one be added.
 | Command | Flags | Description | Example |
 | ------- | ----- | ----------- | ------- |
 | `api-keys` | `set <service>`, `check-password`, `--help` | The key manager, crypto-price-fetchers'. Lists each key the top `config.json` names, saved or not, never showing a key's characters, and asks for each one not saved. It names none today. | `npm run api-keys` |
-
----
-
-## Dependency Versions
-
-crypto-price-fetchers is installed from GitHub, at the commit
-`package-lock.json` keeps. One command, entirely optional, moves it.
-
-| Command | Flags | Description | Example |
-| ------- | ----- | ----------- | ------- |
-| `github-project-deps` | `main` or `release`; `--help` | crypto-price-fetchers' versions tool. Sets every dependency installed from GitHub to its project's main branch (`#main`) or latest release (`#semver:*`), then makes `package-lock.json` again from a fresh `node_modules`, so the newest commit of main, or the newest release, is installed. When the install fails, it puts `package.json` and `package-lock.json` back and installs `node_modules` again from them. | `npm run github-project-deps -- main` |
 
 ---
 

@@ -12,10 +12,9 @@
  * (`NO_OWN_SETTINGS`); a help is printed
  * before anything is read from the chain. `COMMAND_LINES` lists the
  * script, the key manager and its commands, `bin/unlock-api-keys.sh`,
- * which bash runs, and the bins of
- * crypto-price-fetchers the npm targets run: its versions tool, which
- * `npm run github-project-deps` runs, and `run-actionlint`, which the lint
- * and `npm run audit:actionlint` run. A second test holds the list to the
+ * which bash runs, and the bin of
+ * crypto-price-fetchers the npm targets run: `run-actionlint`, which the
+ * lint and `npm run audit:actionlint` run. A second test holds the list to the
  * repo, so a command line added later is held to the rule too. Each
  * command line's help also runs into a pipe closed before the help is
  * written, as `head` closes it, and must end with exit code 0 and nothing
@@ -84,7 +83,6 @@ const COMMAND_LINES = Object.freeze(
     { file: "bin/end-user/manage-api-keys.js", command: ["set"] },
     { file: "bin/end-user/manage-api-keys.js", command: ["check-password"] },
     { program: "bash", file: "bin/unlock-api-keys.sh", command: [] },
-    { file: DEPENDENCY_BINS["github-project-deps"], command: [] },
     { file: DEPENDENCY_BINS["run-actionlint"], command: [] },
   ].map((commandLine) => ({ ...commandLine, env: NO_OWN_SETTINGS })),
 );

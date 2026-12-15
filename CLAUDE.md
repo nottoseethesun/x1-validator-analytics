@@ -106,13 +106,12 @@ added to it with the owner's go-ahead.
 
 ## crypto-price-fetchers
 
-`package.json` installs crypto-price-fetchers from GitHub, following its
-main branch (`#main`); `package-lock.json` keeps the commit installed.
-crypto-price-fetchers' versions tool, which this repo runs as
-`npm run github-project-deps -- main|release`, sets the ref to `#main` or
-`#semver:*` (the latest release) and makes the lockfile again; the tool
-lives there, and this repo keeps no copy. `test/dependencies.test.js` holds
-both to that.
+`package.json` installs crypto-price-fetchers from npm, by a range of its
+versions; `package-lock.json` keeps the version installed, and
+[crypto-price-fetchers](docs/architecture.md#crypto-price-fetchers) says
+how a newer one is taken. No dependency comes from git or a url, which
+npm 12 refuses (the owner's rule); `test/dependencies.test.js` holds the
+repo to both.
 
 ## Docs
 

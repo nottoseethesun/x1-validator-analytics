@@ -55,11 +55,10 @@ npm run check
 ```
 
 `npm ci` installs crypto-price-fetchers, the owner's repo of code his
-projects share, too, from GitHub, at the commit `package-lock.json` keeps
-for its main branch: no other step installs it. Its versions tool, which
-this repo runs as `npm run github-project-deps`, moves it: `-- main` to
-main's newest commit, and `-- release` to its latest release (see
-[crypto-price-fetchers](architecture.md#crypto-price-fetchers)).
+projects share, too, from npm, at the version `package-lock.json` keeps:
+no other step installs it
+([crypto-price-fetchers](architecture.md#crypto-price-fetchers) says how
+a newer one is taken).
 
 ---
 
@@ -233,9 +232,9 @@ Four test files run the whole script, `fetch-total-validator-earnings.test.js`, 
 | `rewards.test.js` | The report's rows, the epochs counted by outcome, the summary and the analytics metrics |
 | `csv-writer.test.js` | The rewards CSV and the analytics CSV, each starting with a UTF-8 BOM and ending with one newline, after its last row, and the labels of the reward dates and their range |
 | `api-keys.test.js` | The keys `config-example.json` lists, none today, read with no `config.json` of the owner's, the key manager, which saves and lists the api keys, and the copy of crypto-price-fetchers' `bin/unlock-api-keys.sh`, the script that keeps the password for a terminal ([The Unlock Script](#the-unlock-script)) |
-| `command-line-help.test.js` | Every command line's help, `--help` and `-h`, and its help into a pipe closed before it is written, which must end with exit code 0 and nothing on stderr: the script's, the key manager's, `bin/unlock-api-keys.sh`'s, run with bash, and those of the bins of crypto-price-fetchers the npm targets run, its versions tool and `run-actionlint`, each with its options, examples and exit codes, by crypto-price-fetchers' checks (`crypto-price-fetchers/lib/command-line-help`), each run with an empty `config.json` of the test's own at the repo's top in place of the owner's, through crypto-price-fetchers' preload of stand-in settings (`crypto-price-fetchers/lib/stand-in-settings`); and that its list holds every command line the repo runs, every bin of crypto-price-fetchers among them |
+| `command-line-help.test.js` | Every command line's help, `--help` and `-h`, and its help into a pipe closed before it is written, which must end with exit code 0 and nothing on stderr: the script's, the key manager's, `bin/unlock-api-keys.sh`'s, run with bash, and that of the bin of crypto-price-fetchers the npm targets run, `run-actionlint`, each with its options, examples and exit codes, by crypto-price-fetchers' checks (`crypto-price-fetchers/lib/command-line-help`), each run with an empty `config.json` of the test's own at the repo's top in place of the owner's, through crypto-price-fetchers' preload of stand-in settings (`crypto-price-fetchers/lib/stand-in-settings`); and that its list holds every command line the repo runs, every bin of crypto-price-fetchers among them |
 | `repo-checks.test.js` | The repo's tracked files, by crypto-price-fetchers' checks (`crypto-price-fetchers/lib/repo-checks`): every EVM address in EIP-55's form, every npm target named in `docs/project-commands.md`, every test file and helper named in `docs/engineering.md` or in `CLAUDE.md`, every link in a doc pointing at a file, folder or heading the repo keeps, and every path in a code span that starts at the doc's own folder, at a file or folder it keeps, no committed `config.json`, and a `config-example.json` beside the one the `.gitignore` names; and that git ignores the owner's files in `output/` |
-| `dependencies.test.js` | crypto-price-fetchers installed from GitHub, following its main branch or its latest release, and `npm run github-project-deps` running its versions tool |
+| `dependencies.test.js` | crypto-price-fetchers installed from npm by a range of its versions from 2.2.0, the lockfile installing 2.2.0 or later; every dependency in `package.json`, and every package the lockfile holds, from npm's registry, none from git or a url; and no package with an install script, and no `allowScripts` |
 
 ### Test Helpers
 
@@ -321,7 +320,9 @@ exports are not gated.
 The repo is built with npm 12, whose defaults limit what an install
 fetches and runs, as npm 12.0.0's release notes list. An install fetches
 no dependency from git or from a url (`allow-git` and `allow-remote` are
-`none`). And it runs no dependency's install script, its `preinstall`,
+`none`), so every dependency, crypto-price-fetchers among them, comes
+from npm's registry, by a range of versions (`test/dependencies.test.js`
+holds them to it). And it runs no dependency's install script, its `preinstall`,
 `install` or `postinstall`, unless `allowScripts`, in `package.json`,
 names the package; `npm install-scripts ls` lists each installed package
 whose script `allowScripts` does not name. No package the repo installs
