@@ -11,17 +11,22 @@
 ## Overview
 
 A script that reads what an X1 validator has earned: every inflation
-reward its vote account received, each priced in USD at its own time,
-written to a CSV file with running totals, and a summary to a second
-file. X1 is a blockchain built from Solana's code, and XNT its coin.
+reward its vote account received, or those of a window of time, such as
+a tax year, each priced in USD at its own time, written to a CSV file
+with running totals, and a summary to a second file. X1 is a blockchain
+built from Solana's code, and XNT its coin.
 
 The script, `bin/end-user/fetch-total-validator-earnings.js`, runs on Node, the
 program that runs JavaScript outside a browser. It asks an X1 rpc
 endpoint, the json-rpc api of an X1 node, for each epoch's reward and the
 time of the block that paid it, and GeckoTerminal, a service that lists
 the pools of decentralized exchanges with their prices and candles, for
-XNT's price at that hour. The repo's owner, nottoseethesun on GitHub,
+XNT's price at the reward's time. The repo's owner, nottoseethesun on GitHub,
 uses it for his own validator's books.
+
+The [glossary](docs/glossary.md) says what each tool and term the docs
+use is: X1's slots, epochs and vote accounts, the services the script
+asks, and the programs the repo is built and checked with.
 
 ### Prices
 
@@ -46,9 +51,10 @@ a sub-section below; [Run](#run) shows each at work.
 
 #### fetch-total-validator-earnings.js
 
-The script: it reads every inflation reward of a vote account, prices
-each in USD at its own time, and writes the rewards to a CSV file with
-running totals, and a summary to a second file.
+The script: it reads every inflation reward of a vote account, or those
+of a window of time, such as a tax year, prices each in USD at its own
+time, and writes the rewards to a CSV file with running totals, and a
+summary to a second file.
 
 #### manage-api-keys.js
 
@@ -79,6 +85,7 @@ key today, so the list is empty.
     - [Usage of fetch-total-validator-earnings.js](#usage-of-fetch-total-validator-earningsjs)
   - [manage-api-keys.js](#manage-api-keysjs-1)
     - [Usage of manage-api-keys.js](#usage-of-manage-api-keysjs)
+  - [Run Programmatically](#run-programmatically)
 - [Configure](#configure)
 - [Lint & Test](#lint--test)
 - [Private Key Security](#private-key-security)
@@ -212,10 +219,11 @@ rm -rf x1-validator-analytics
 
 ## Run
 
-The programs are in `bin/end-user/`. Each sub-section below covers one: first an
-example of how to run it, then what it does, and, under its Usage, more
-examples, of the options and cases that take more. Run them from the
-repo's top folder. The script's command line
+The programs are in `bin/end-user/`. Each of the first two sub-sections
+below covers one: first an example of how to run it, then what it does,
+and, under its Usage, more examples, of the options and cases that take
+more. The last shows the use of the script's modules from a program of
+your own. Run the two programs from the repo's top folder. The script's command line
 answers `--help` with every option, examples of its common uses and its
 exit codes, and [`docs/project-commands.md`](docs/project-commands.md)
 lists every command with its flags; `<vote-account>` stands for the vote
@@ -239,6 +247,56 @@ folder without them stops before it asks the chain anything.
 `npm start -- <options>` runs the same command line.
 
 #### Usage of fetch-total-validator-earnings.js
+
+The rewards of the tax year 2026, every one whose block became final
+from 2026-01-01 00:00:00 to 2026-12-31 23:59:59 on this computer's clock:
+
+```bash
+node bin/end-user/fetch-total-validator-earnings.js --vote-pubkey <vote-account> --from 2026-01-01 --to 2026-12-31
+```
+
+`--from` and `--to` each take a day, `YYYY-MM-DD`, or a date and time,
+`YYYY-MM-DD HH:MM:SS`, in 24-hour time, so the last second of a day is
+`23:59:59`. A day alone stands for its first second with `--from` and its
+last with `--to`, so the command above covers the whole year. A date with
+its time holds a space, so it goes in quotes:
+
+```bash
+node bin/end-user/fetch-total-validator-earnings.js --vote-pubkey <vote-account> --from "2026-10-01 09:30:00" --to "2026-12-31 23:59:59"
+```
+
+Either may be left out: the window then reaches back to the first epoch,
+or up to the last epoch completed. Both are read on the
+clock of this computer's time zone, unless `--tz`, or `timeZone` in
+`config.json` ([Configure](#configure)), names another, in full, as the
+[time zone database](docs/glossary.md#time) names it, such as `America/New_York`,
+`Europe/Berlin` or `UTC`. An abbreviation, such as `EST`, is refused,
+since one abbreviation can stand for several zones. The year 2026 on New
+York's clock, wherever the computer is:
+
+```bash
+node bin/end-user/fetch-total-validator-earnings.js --vote-pubkey <vote-account> --from 2026-01-01 --to 2026-12-31 --tz America/New_York
+```
+
+A reward falls in the window by when the block that paid it became
+final, seconds after the block was made, by the owner's rule of
+accounting, which counts a transaction in the period in which its block
+became final. So a
+reward whose block was made in a window's last seconds but became final
+after it counts in the next window, and one whose block was made before
+a window's start but became final within it counts in that window, dated
+when it became final; the run prints a note naming each
+([Finality](docs/architecture.md#finality)). The
+run prints the window, on the zone's clock and in UTC, and the summary
+records it in its `Window` row; the rows give each reward's time in UTC,
+in the column `Reward Date (UTC)`. So a reward paid at 2027-01-01
+03:00:00 UTC, 2026-12-31 22:00:00 on New York's clock, is in New York's
+year 2026, and its row's `Reward Date (UTC)` is `2027-01-01 03:00:00`. A reward before GeckoTerminal's X1
+candles start has no price ([Prices](#prices)). `--from` and `--to` do
+not go with `--epochs`, typed or set in `config.json`.
+[The Window](docs/architecture.md#the-window) says how the run finds the
+window's epochs, and how it reads a time the clock skips or shows twice
+on the days it springs forward and falls back.
 
 The last 20 epochs only, with each step logged:
 
@@ -287,6 +345,14 @@ Its commands, with examples and its exit codes:
 npm run api-keys -- --help
 ```
 
+### Run Programmatically
+
+The modules the script runs, from the window of time to the reports, are
+also the npm package x1-validator-analytics, for a program of your own;
+[The Modules](docs/architecture.md#the-modules) names those it exports.
+[`docs/run-programmatically.md`](docs/run-programmatically.md) shows the
+package's use: the install, and an example program for each use.
+
 ---
 
 ## Configure
@@ -317,7 +383,8 @@ issues it, as on Solana.
 | `geckoTerminalNetwork` | GeckoTerminal's name for X1 | `x1-network` | — |
 | `outputFile` | the main CSV file to write, a path from the folder the script runs in | `output/csv/xnt_rewards_with_prices.csv` | `--output` |
 | `verbose` | whether to log each step | `false` | `--verbose`, or `--no-verbose` to turn it off |
-| `epochs` | how many epochs to read, back from the last one completed; every epoch when `null` | `null` | `--epochs` |
+| `epochs` | how many epochs to read, back from the last one completed; every epoch when `null`; not with `--from` or `--to` | `null` | `--epochs` |
+| `timeZone` | the time zone on whose clock `--from` and `--to` are read, named in full, such as `America/Chicago`, or `UTC`; this computer's own when `null` | `null` | `--tz` |
 | `apiKeys` | the services whose keys the key store keeps | none | — |
 
 ---
@@ -364,7 +431,7 @@ everything under its `docs/claude/`.
 
 ### Architecture and Engineering References
 
-The `docs/` folder holds four references:
+The `docs/` folder holds six references:
 
 - [`docs/architecture.md`](docs/architecture.md): how the script works.
 - [`docs/price-determination-rules.md`](docs/price-determination-rules.md):
@@ -372,8 +439,13 @@ The `docs/` folder holds four references:
 - [`docs/engineering.md`](docs/engineering.md): the files, the gates, the
   tests and CI: the checks GitHub runs, through its GitHub Actions
   service, on each pull request and each push to `main`.
+- [`docs/glossary.md`](docs/glossary.md): the basic tools and terms the
+  docs use.
 - [`docs/project-commands.md`](docs/project-commands.md): every command,
   with its flags and an example.
+- [`docs/run-programmatically.md`](docs/run-programmatically.md): the
+  package's use from a program of your own, with an example program for
+  each use.
 
 ---
 

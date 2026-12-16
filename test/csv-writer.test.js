@@ -45,13 +45,16 @@ after(() => {
   fs.rmSync(folder, { recursive: true, force: true });
 });
 
+/** The words for the epochs a run read, as `windowWords` gives them. */
+const WINDOW = "the first epoch to the last epoch completed";
+
 describe("the CSV files", () => {
   it("start each with a UTF-8 BOM and end it with one newline, after the last row, so no row is empty", () => {
     const rows = rewardRows(REWARDS, [0.144013]);
     const main = path.join(folder, "main.csv");
     const analytics = path.join(folder, "analytics.csv");
     writeMainCsv(rows, main);
-    writeAnalyticsCsv(summarizeRewards(rows, COUNTS), analytics);
+    writeAnalyticsCsv(summarizeRewards(rows, COUNTS, WINDOW), analytics);
     for (const file of [main, analytics]) {
       const text = fs.readFileSync(file, "utf8");
       assert.ok(text.startsWith("\uFEFF"), `${file} starts with no BOM`);
@@ -72,7 +75,7 @@ describe("the reward dates' labels", () => {
       "\uFEFFEpoch,Reward Date (UTC),XNT Amount,Cumulative XNT,XNT Price (USD),Value (USD),Cumulative USD",
     );
     assert.equal(
-      analyticsMetrics(summarizeRewards(rows, COUNTS))[0][0],
+      analyticsMetrics(summarizeRewards(rows, COUNTS, WINDOW))[0][0],
       "Final Date Range",
     );
   });

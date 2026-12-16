@@ -9,5 +9,6 @@
   "outputFile": "output/csv/xnt_rewards_with_prices.csv",
   "verbose": false,
   "epochs": null,
+  "timeZone": null,
   "apiKeys": []
 }

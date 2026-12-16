@@ -1,9 +1,19 @@
 {
-  "name": "x1-rewards-fetcher",
+  "name": "x1-validator-analytics",
   "version": "1.0.0",
   "description": "A Node.js script to fetch inflation rewards for an X1 validator vote account, retrieve historical $XNT prices from a specified liquidity pool, and output a CSV spreadsheet with reward details and USD values.",
   "main": "bin/end-user/fetch-total-validator-earnings.js",
   "type": "module",
+  "exports": {
+    "./settings/time-window": "./settings/time-window.js",
+    "./settings/time-zone": "./settings/time-zone.js",
+    "./rewards/epochs": "./rewards/epochs.js",
+    "./rewards/xnt-amount": "./rewards/xnt-amount.js",
+    "./rewards/rewards": "./rewards/rewards.js",
+    "./reports/summary": "./reports/summary.js",
+    "./reports/csvWriter": "./reports/csvWriter.js",
+    "./reports/jsonWriter": "./reports/jsonWriter.js"
+  },
   "scripts": {
     "start": "node bin/end-user/fetch-total-validator-earnings.js",
     "api-keys": "node bin/end-user/manage-api-keys.js",

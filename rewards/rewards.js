@@ -41,7 +41,9 @@ function formatValue(units) {
  * Builds the report's rows from the rewards and their prices.
  *
  * @param {Array<{epoch: number, timestamp: number, lamports: bigint}>} rewards - The rewards, oldest first,
- *   each with its block time in unix seconds and its amount in lamports
+ *   each with its time in unix seconds, which its row's date shows: as `readEpochRewards` gives it, the
+ *   time of the block that paid it, or, for a reward whose block was made before a window's start but
+ *   became final in it, when it became final; and its amount in lamports
  * @param {Array<number|null>} prices - Each reward's price in USD per XNT, or null where it has none
  * @returns {Array<Object>} One row per reward: epoch, rewardDate, lamports, xntAmount, priceUSD and
  *   valueUSD (null where there is no price), cumulativeXNT and cumulativeUSD

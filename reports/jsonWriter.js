@@ -1,40 +1,41 @@
 /**
  * @fileoverview
- * Module for exporting full data as JSON file when --json flag is set.
- * Also exports a separate analytics JSON mirroring xnt_rewards_analytics.csv.
- * A reward with no XNT price has a price and value of null. Both files go
- * in `output/json/` of the folder the script runs in, which git ignores but
- * for its `.gitkeep`.
+ * Module for exporting full data as a JSON file, which the script writes
+ * when its --json flag is set. Also exports a separate analytics JSON
+ * mirroring the analytics CSV. A reward with no XNT price has a price and
+ * value of null. The writer writes only the files its caller names, and
+ * prints nothing; the script writes both in `output/json/` of the folder
+ * it runs in, which git ignores but for its `.gitkeep`, and prints where.
  */
 
 import fs from "fs";
 import { analyticsMetrics } from "./summary.js";
 
-/** The full data JSON, a path from the folder the script runs in. */
+/** The full data JSON the script writes, a path from the folder it runs in. */
 export const FULL_JSON = "output/json/xnt_rewards.json";
 
-/** The analytics JSON, a path from the folder the script runs in. */
+/** The analytics JSON the script writes, a path from the folder it runs in. */
 export const ANALYTICS_JSON = "output/json/xnt_rewards_analytics.json";
 
 /**
- * Writes full data as JSON files if exportJson is true.
+ * Writes the full data and the analytics as JSON files.
  *
  * @param {Array} rows - The report's rows (`rewardRows` in rewards/rewards.js), oldest first.
  * @param {Object} summary - The run's summary (`summarizeRewards` in summary.js).
  * @param {Object} chain - What the chain said about the vote account.
  * @param {number} chain.currentEpoch - Current chain epoch.
- * @param {number} chain.firstRewardEpoch - The first epoch, among those read, in which the account had a reward.
- * @param {boolean} exportJson - Whether to write JSON (from --json flag).
+ * @param {number} chain.firstRewardEpoch - The lowest epoch among the rewards kept: those the summary counts.
+ * @param {Object} paths - Where to write them.
+ * @param {string} paths.fullPath - Path to the full data JSON file.
+ * @param {string} paths.analyticsPath - Path to the analytics JSON file.
  */
 export function writeJsonExport(
   rows,
   summary,
   { currentEpoch, firstRewardEpoch },
-  exportJson,
+  { fullPath, analyticsPath },
 ) {
-  if (!exportJson) return;
-
-  // 1. Full data JSON (xnt_rewards.json)
+  // 1. Full data JSON
   const fullJsonData = {
     metadata: {
       generatedAt: new Date().toISOString(),
@@ -53,6 +54,7 @@ export function writeJsonExport(
     },
     summary: {
       dateRange: summary.dateRange,
+      window: summary.window,
       daysCovered: summary.days,
       totalXNTEarned: summary.totalXnt,
       averageDailyXNT: summary.averageDailyXnt,
@@ -77,18 +79,16 @@ export function writeJsonExport(
     })),
   };
 
-  fs.writeFileSync(FULL_JSON, JSON.stringify(fullJsonData, null, 2) + "\n");
-  console.log(`Full JSON export written to: ${FULL_JSON}`);
+  fs.writeFileSync(fullPath, JSON.stringify(fullJsonData, null, 2) + "\n");
 
-  // 2. Analytics-only JSON (xnt_rewards_analytics.json) - exact mirror of CSV
+  // 2. Analytics-only JSON - exact mirror of CSV
   const analyticsData = analyticsMetrics(summary).map(([Metric, Value]) => ({
     Metric,
     Value,
   }));
 
   fs.writeFileSync(
-    ANALYTICS_JSON,
+    analyticsPath,
     JSON.stringify(analyticsData, null, 2) + "\n",
   );
-  console.log(`Analytics JSON export written to: ${ANALYTICS_JSON}`);
 }
