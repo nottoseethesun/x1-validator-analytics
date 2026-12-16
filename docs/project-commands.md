@@ -96,8 +96,8 @@ and `format` and `lint:fix` make the fixes the tools can make.
 
 ## Test
 
-These commands run the gates: the tests and the audits. `check` runs all of
-them, after the lint, and must pass before a commit and a push.
+These commands run the tests and the audits. `check` runs all of them but
+`test:system`, after the lint, and must pass before a commit and a push.
 
 | Command | Flags | Description | Example |
 | ------- | ----- | ----------- | ------- |
@@ -110,6 +110,7 @@ them, after the lint, and must pass before a commit and a push.
 | `format:check` | — | Prettier in check mode; fails rather than rewriting. | `npm run format:check` |
 | `test` | — | The tests, on Node's test runner. The tests whose names hold some words run as `node --test --test-timeout=60000 --test-name-pattern="rewards" "test/*.test.js"`, since Node reads that flag only before the file pattern. | `npm test` |
 | `test:coverage` | — | The same tests with coverage, failing below 80% of lines covered. | `npm run test:coverage` |
+| `test:system` | — | The system test, `test/system/lxd-package.test.js`: the gate, and an install of the package, in a fresh Ubuntu container of LXD. It asks services outside the computer and runs far past a minute, so it runs only when asked for, never in `check` or CI ([The System Test](publish-to-npm.md#the-system-test)). | `npm run test:system` |
 
 `test` and `test:coverage`, and so `check`, pass `--test-timeout=60000`
 to Node's test runner: a test or hook still running after a minute
@@ -124,7 +125,7 @@ npm runs this command itself, after another one.
 
 | Command | Flags | Description | Example |
 | ------- | ----- | ----------- | ------- |
-| `prepare` | — | Runs after `npm install`; installs the husky hooks. | automatic |
+| `prelint` | — | Runs before `lint`; installs the husky hooks, so the pre-commit hook is in place once `lint` or `check` has run. It is here rather than in `prepare`, which npm 12, installing the package from the archive `npm pack` makes, lists as an install script waiting on review ([Lint](engineering.md#lint)). | automatic |
 
 ---
 

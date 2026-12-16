@@ -183,8 +183,11 @@ table's fourth and fifth rows explain:
 | knip | `knip.json` | Finds files outside `test/` that nothing imports or runs, and fails on any. See [Dead Code Detection](#dead-code-detection). |
 
 husky, a package that runs scripts at git's hooks, runs `npm run lint`
-before each commit (`.husky/pre-commit`); this repo's `prepare` script
-installs the hook at `npm install`. `npm run format` or `npm run lint:fix`
+before each commit (`.husky/pre-commit`); this repo's `prelint` script
+installs the hook when `npm run lint`, or `npm run check`, first runs. A
+`prepare` script, which would install it at `npm install`, is left out:
+npm 12, installing the package from the archive `npm pack` makes, lists
+it as an install script waiting on review. `npm run format` or `npm run lint:fix`
 fixes formatting. No rule is ever switched off in a file, no file is left
 out of the lint, and a file over 500 lines is split, not excused.
 
@@ -202,7 +205,11 @@ runs them all, and `node --test --test-timeout=60000 test/xnt-price.test.js`
 one file; `npm run test:coverage` fails below 80% of lines covered, and
 `npm run check` runs it after the lint and before the security audits,
 as CI does. Code written to check something goes into the tests, so it
-is kept and run again rather than written again.
+is kept and run again rather than written again. The one test outside
+`test/*.test.js`, the system test in `test/system/`, installs the package
+in a fresh container and asks services outside the computer, so it runs
+only when the owner asks for it, by `npm run test:system`, never in the
+gate or CI ([The System Test](publish-to-npm.md#the-system-test)).
 
 `npm test` and `npm run test:coverage` pass `--test-timeout=60000` to
 Node's test runner, so a test or hook still running after a minute fails,
@@ -238,6 +245,8 @@ Five test files run the whole script, `fetch-total-validator-earnings.test.js`, 
 | `rewards.test.js` | The report's rows, the epochs counted by outcome, the summary, which names the epochs the run read, and the analytics metrics, the window second |
 | `csv-writer.test.js` | The rewards CSV and the analytics CSV, each starting with a UTF-8 BOM and ending with one newline, after its last row, and the labels of the reward dates and their range |
 | `run-programmatically.test.js` | The examples of [`docs/run-programmatically.md`](run-programmatically.md), which the README's Run Programmatically links: the install, then one block of JavaScript for each use, which imports only the subpaths the package's `exports` names, and only names those modules export; each subpath of `exports` imported by the package's name; and each example run as pasted, in a temp folder whose `node_modules` holds the package as a link to the repo: the window of time and the reports, which ask nothing, each printing what the doc shows, the reports' files written at the paths given, and the rewards, from the stand-in X1 endpoint, printing only the example's own lines |
+| `package-files.test.js` | The files of the npm package, as `npm pack --dry-run` lists them: the modules `package.json`'s `exports` name, every module of the repo they import, and `package.json`, `README.md` and `LICENSE`, with no other ([Publish to npm](publish-to-npm.md)) |
+| `system/lxd-package.test.js` | Run only by `npm run test:system`, never in the gate: in a fresh Ubuntu container of LXD, the gate passing in a copy of the repo, and the package `npm pack` makes installed in a new project, every other package from npm's registry and none with an install script waiting on its review, where the examples of [`docs/run-programmatically.md`](run-programmatically.md) that ask nothing outside run and print what the doc shows; and, once npm's registry holds the package, the same from the version it gives as `latest`, in a second container ([The System Test](publish-to-npm.md#the-system-test)) |
 | `api-keys.test.js` | The keys `config-example.json` lists, none today, read with no `config.json` of the owner's, the key manager, which saves and lists the api keys, and the copy of crypto-price-fetchers' `bin/unlock-api-keys.sh`, the script that keeps the password for a terminal ([The Unlock Script](#the-unlock-script)) |
 | `command-line-help.test.js` | Every command line's help, `--help` and `-h`, and its help into a pipe closed before it is written, which must end with exit code 0 and nothing on stderr: the script's, the key manager's, `bin/unlock-api-keys.sh`'s, run with bash, and those of the bins of crypto-price-fetchers the npm targets run, `run-actionlint` and `run-zizmor`, each with its options, examples and exit codes, by crypto-price-fetchers' checks (`crypto-price-fetchers/lib/command-line-help`), each run with an empty `config.json` of the test's own at the repo's top in place of the owner's, through crypto-price-fetchers' preload of stand-in settings (`crypto-price-fetchers/lib/stand-in-settings`); and that its list holds every command line the repo runs, every bin of crypto-price-fetchers among them |
 | `repo-checks.test.js` | The repo's tracked files, by crypto-price-fetchers' checks (`crypto-price-fetchers/lib/repo-checks`): every EVM address in EIP-55's form, every npm target named in `docs/project-commands.md`, every test file and helper named in `docs/engineering.md` or in `CLAUDE.md`, every link in a doc pointing at a file, folder or heading the repo keeps, and every path in a code span that starts at the doc's own folder, at a file or folder it keeps, no committed `config.json`, and a `config-example.json` beside the one the `.gitignore` names; and that git ignores the owner's files in `output/` |

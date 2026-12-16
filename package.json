@@ -1,8 +1,7 @@
 {
   "name": "x1-validator-analytics",
   "version": "1.0.0",
-  "description": "A Node.js script to fetch inflation rewards for an X1 validator vote account, retrieve historical $XNT prices from a specified liquidity pool, and output a CSV spreadsheet with reward details and USD values.",
-  "main": "bin/end-user/fetch-total-validator-earnings.js",
+  "description": "Modules that read an X1 validator's inflation rewards, of every epoch or of a window of time by when their blocks became final, and write them with running totals and a summary to CSV and JSON reports. The script that prices them in USD runs from a clone of the repo.",
   "type": "module",
   "exports": {
     "./settings/time-window": "./settings/time-window.js",
@@ -14,10 +13,22 @@
     "./reports/csvWriter": "./reports/csvWriter.js",
     "./reports/jsonWriter": "./reports/jsonWriter.js"
   },
+  "files": [
+    "settings/time-window.js",
+    "settings/time-zone.js",
+    "rewards/chain-requests.js",
+    "rewards/epochs.js",
+    "rewards/finality.js",
+    "rewards/rewards.js",
+    "rewards/xnt-amount.js",
+    "reports/csvWriter.js",
+    "reports/jsonWriter.js",
+    "reports/summary.js"
+  ],
   "scripts": {
     "start": "node bin/end-user/fetch-total-validator-earnings.js",
     "api-keys": "node bin/end-user/manage-api-keys.js",
-    "prepare": "husky",
+    "prelint": "husky",
     "lint": "eslint . --max-warnings 0 && markdownlint-cli2 && npm run format:check && run-actionlint .github/workflows/*.yml && run-zizmor --min-severity high . && npm run knip:files",
     "lint:fix": "eslint . --fix && markdownlint-cli2 --fix && npm run format",
     "format": "prettier --write \"**/*.{js,json,yml,yaml}\"",
@@ -25,6 +36,7 @@
     "knip:files": "knip --include files",
     "test": "node --test --test-timeout=60000 \"test/*.test.js\"",
     "test:coverage": "node --test --test-timeout=60000 --experimental-test-coverage --test-coverage-lines=80 \"test/*.test.js\"",
+    "test:system": "node --test \"test/system/*.test.js\"",
     "audit:deps": "npm audit --audit-level=high --omit=dev && npm run audit:actionlint && npm run audit:zizmor",
     "audit:actionlint": "run-actionlint --check",
     "audit:zizmor": "run-zizmor --check",
@@ -57,6 +69,10 @@
   },
   "author": "Chris M Balz using Grok to Generate",
   "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nottoseethesun/x1-validator-analytics.git"
+  },
   "engines": {
     "node": ">=24"
   },

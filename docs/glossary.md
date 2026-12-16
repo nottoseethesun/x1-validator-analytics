@@ -74,6 +74,18 @@ is built, kept and checked.
   for security problems, each with a severity: informational, low,
   medium or high. Each is published as one archive for each system, and
   the lint runs its official release ([Lint](engineering.md#lint)).
+- **nvm** (Node Version Manager): a shell script that installs releases
+  of Node from nodejs.org, Node's website, and switches a terminal
+  between them. It keeps the archive of each release it downloads in
+  `~/.nvm/.cache/bin/`, where the system test looks for the release of
+  Node it copies into a container
+  ([The System Test](publish-to-npm.md#the-system-test)).
+- **LXD**: Canonical's manager of system containers on Linux. A
+  **container** is a computer of its own, with its own system and files,
+  run on this computer's Linux kernel. **Ubuntu** is Canonical's Linux
+  system; the system test launches its containers from Ubuntu 24.04's
+  image, an LTS (long-term support) release
+  ([The System Test](publish-to-npm.md#the-system-test)).
 
 ---
 
