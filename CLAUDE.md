@@ -55,7 +55,9 @@ and writes its reports in that folder's `output/`: its CSV files
 in `output/csv/` and, with `--json`, its JSON in `output/json/`. Git keeps
 each folder by its `.gitkeep`, an empty file, and ignores everything else
 in it, as the format check and the secret scan do, since the reports hold
-the owner's data and the repo is public. A run checks, before it asks
+the owner's data and the repo is public. Git also ignores every CSV file,
+wherever it is in the repo, since one may hold the owner's data
+([Files on Disk](docs/engineering.md#files-on-disk)). A run checks, before it asks
 the chain anything, `--output` with crypto-price-fetchers'
 `fileToWriteArgument` (`crypto-price-fetchers/lib/file-to-write`): no
 folder, in a folder that exists and takes a new file; and that the folder

@@ -68,3 +68,12 @@ describe("the owner's files in output/", () => {
     assert.equal(ignored("output/csv/.gitkeep"), false);
   });
 });
+
+describe("the owner's CSV files", () => {
+  it("git ignores a CSV file anywhere in the repo, whatever the case of its extension's letters", () => {
+    assert.equal(ignored("rewards.csv"), true);
+    assert.equal(ignored("test/rewards.csv"), true);
+    assert.equal(ignored("docs/notes/rewards.CSV"), true);
+    assert.equal(ignored("settings/rewards.Csv"), true);
+  });
+});

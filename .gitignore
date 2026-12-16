@@ -16,6 +16,11 @@ api-keys.json.tmp
 !/output/**/
 !.gitkeep
 
+# Every CSV file, wherever it is in the repo and whatever the case of its
+# extension's letters: a CSV file may hold the owner's data, as the
+# reports do, and the repo is public
+*.[cC][sS][vV]
+
 # Logs
 logs
 *.log
