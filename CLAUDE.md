@@ -125,7 +125,8 @@ Actions on each pull request and each push to `main`),
 `docs/project-commands.md` lists every command, those npm runs and those
 run with `node` or `source`, as LP Ranger's `docs/` does, and
 `docs/run-programmatically.md` shows the use of the package's `exports`
-from a program of one's own, as crypto-price-fetchers' does. A change
+from a program of one's own, as crypto-price-fetchers' does, and
+`docs/publish-to-npm.md` how the package is published. A change
 keeps them true.
 
 Every doc passes the owner's documentation audit: it tells no story of an
@@ -246,7 +247,12 @@ file's name, so `main`'s required checks stay as they are.
 
 The tests are in `test/`, on Node's own test runner, and ask nothing outside
 the computer: the script runs against a stand-in X1 endpoint and a stand-in
-GeckoTerminal served locally. `docs/engineering.md` lists them.
+GeckoTerminal served locally. `docs/engineering.md` lists them. The one
+exception is the system test, `test/system/lxd-package.test.js`, which
+installs the package in a fresh Ubuntu container of LXD and asks outside
+services: it runs only when the owner asks for it by name,
+`npm run test:system`, never in `npm run check` or CI (the owner's rule;
+[The System Test](docs/publish-to-npm.md#the-system-test)).
 `test/repo-checks.test.js` holds the repo's tracked files to
 crypto-price-fetchers' checks (`crypto-price-fetchers/lib/repo-checks`):
 every EVM address in EIP-55's form, every npm target named in

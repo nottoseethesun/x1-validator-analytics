@@ -431,7 +431,7 @@ everything under its `docs/claude/`.
 
 ### Architecture and Engineering References
 
-The `docs/` folder holds six references:
+The `docs/` folder holds seven references:
 
 - [`docs/architecture.md`](docs/architecture.md): how the script works.
 - [`docs/price-determination-rules.md`](docs/price-determination-rules.md):
@@ -446,6 +446,8 @@ The `docs/` folder holds six references:
 - [`docs/run-programmatically.md`](docs/run-programmatically.md): the
   package's use from a program of your own, with an example program for
   each use.
+- [`docs/publish-to-npm.md`](docs/publish-to-npm.md): how the owner
+  publishes the package to npm, and the system test of its install.
 
 ---
 
