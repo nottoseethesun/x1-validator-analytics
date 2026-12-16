@@ -87,12 +87,20 @@ describe("rewardRows", () => {
   });
 });
 
+/** The words for the epochs a run read, as `windowWords` gives them. */
+const WINDOW =
+  "2026-01-01 00:00:00 America/Chicago (2026-01-01 06:00:00 UTC) to the last epoch completed";
+
 describe("summarizeRewards", () => {
-  const summary = summarizeRewards(rewardRows(REWARDS, PRICES), COUNTS);
+  const summary = summarizeRewards(rewardRows(REWARDS, PRICES), COUNTS, WINDOW);
 
   it("gives the UTC days the rewards span", () => {
     assert.equal(summary.dateRange, "2026-11-08 to 2026-11-10");
     assert.equal(summary.days, 3);
+  });
+
+  it("names the epochs the run read", () => {
+    assert.equal(summary.window, WINDOW);
   });
 
   it("totals the XNT exactly, and averages it per day and per reward to six places", () => {
@@ -125,7 +133,10 @@ describe("summarizeRewards", () => {
       ],
       [null, null],
     );
-    assert.equal(summarizeRewards(large, COUNTS).totalXnt, "9007199.254740994");
+    assert.equal(
+      summarizeRewards(large, COUNTS, WINDOW).totalXnt,
+      "9007199.254740994",
+    );
   });
 });
 
@@ -162,14 +173,15 @@ describe("countEpochs", () => {
 
 describe("analyticsMetrics", () => {
   const metrics = analyticsMetrics(
-    summarizeRewards(rewardRows(REWARDS, PRICES), COUNTS),
+    summarizeRewards(rewardRows(REWARDS, PRICES), COUNTS, WINDOW),
   );
 
-  it("starts with the date range, and gives the exact total and the count of rewards with no price", () => {
+  it("starts with the date range, then the epochs the run read, and gives the exact total and the count of rewards with no price", () => {
     assert.deepEqual(metrics[0], [
       "Final Date Range",
       "2026-11-08 to 2026-11-10",
     ]);
+    assert.deepEqual(metrics[1], ["Window", WINDOW]);
     assert.deepEqual(
       metrics.find(([name]) => name === "Total XNT Earned"),
       ["Total XNT Earned", "3.734567892"],

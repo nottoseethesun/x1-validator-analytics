@@ -47,8 +47,9 @@ script, `bin/end-user/fetch-total-validator-earnings.js`, and the key
 manager. Any other program goes anywhere under `bin/` but there: `bin/`
 itself holds `unlock-api-keys.sh`, which a terminal sources rather than
 runs. The modules the script uses are in three folders,
-by the step of a run they serve: `settings/`, which reads `config.json`
-and checks a public key; `rewards/`, the rewards, their amounts and their
+by the step of a run they serve: `settings/`, which reads `config.json`,
+checks a public key and a time zone, and reads the window of time;
+`rewards/`, the rewards, epoch by epoch, their amounts and their
 prices; and `reports/`, what a run writes. The script reads `config.json` from the folder it runs in,
 and writes its reports in that folder's `output/`: its CSV files
 in `output/csv/` and, with `--json`, its JSON in `output/json/`. Git keeps
@@ -115,14 +116,17 @@ repo to both.
 
 ## Docs
 
+`docs/glossary.md` introduces the basic tools and terms the docs use,
 `docs/architecture.md` says how the script works,
 `docs/price-determination-rules.md` how it decides each reward's
 price, `docs/engineering.md`
 covers the files, the gates, the tests and CI (the gates, run by GitHub
-Actions on each pull request and each push to `main`), and
+Actions on each pull request and each push to `main`),
 `docs/project-commands.md` lists every command, those npm runs and those
-run with `node` or `source`, as LP Ranger's `docs/` does. A change keeps
-them true.
+run with `node` or `source`, as LP Ranger's `docs/` does, and
+`docs/run-programmatically.md` shows the use of the package's `exports`
+from a program of one's own, as crypto-price-fetchers' does. A change
+keeps them true.
 
 Every doc passes the owner's documentation audit: it tells no story of an
 old bug, leads every topic and sub-topic with the context it needs,
@@ -175,7 +179,9 @@ help's closing text (`addHelpText("after", …)`). Each option's value is
 checked as commander parses it, so a mistake names its option before
 anything is asked: its parser is made, with crypto-price-fetchers'
 `kindParser`, from the kind of value `config.json`'s schema gives the same
-setting (Settings, below), a public key in base58 (`settings/public-key.js`), an
+setting (Settings, below), a public key in base58 (`settings/public-key.js`), a
+time zone named in full (`settings/time-zone.js`), a date and time or a day
+(`settings/time-window.js`), an
 http or https url, a whole number above 0, or text that is not empty, so a
 typed value and a value in the file meet one rule. Each entry point calls
 crypto-price-fetchers' `endQuietlyWhenOutputCloses`
@@ -254,8 +260,18 @@ npm ci
 npm run check
 ```
 
-A reward's date is the block time of its slot, which the chain gives. A
-failed request for it is asked again twice, 2 seconds apart; when the
+## A Reward's Period and Date
+
+A reward counts in the period in which its block became final, not the
+one in which the block was made: the owner's rule of accounting, by
+which a transaction in a block not final by a period's end counts in the
+next period. So a run reads final blocks only, a window's ends are decided by when each reward's block became final, and
+a reward whose block was made before a window's start but became final
+in it is dated, and priced, when it became final
+([Finality](docs/architecture.md#finality)).
+
+Otherwise, a reward's date is the block time of its slot, which the
+chain gives. A failed request for it is asked again twice, 2 seconds apart; when the
 chain still gives no block time, or the reward names no slot, the run
 stops with exit code 1, naming the epoch, so no row carries an estimated
 date or price. The live chain gave a block time for every one of the

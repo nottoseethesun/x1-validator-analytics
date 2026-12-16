@@ -9,7 +9,8 @@
  *
  * All CSV files include a UTF-8 BOM (U+FEFF) for correct opening in LibreOffice/Excel,
  * and end with the newline csv-stringify writes after the last row. A reward with
- * no XNT price has empty price and value cells.
+ * no XNT price has empty price and value cells. Each writer writes only the file
+ * its caller names, and prints nothing: the script prints where it wrote.
  */
 
 import { stringify } from "csv-stringify/sync";
@@ -47,15 +48,11 @@ export function writeMainCsv(rows, outputPath) {
 
   const csvContent = stringify(data);
   fs.writeFileSync(outputPath, "﻿" + csvContent, "utf8");
-
-  console.log(
-    `Main CSV written to: ${outputPath} (${rows.length} reward entries)`,
-  );
 }
 
 /**
- * The summary analytics CSV, a path from the folder the script runs in: in
- * its `output/csv/`, which git ignores but for its `.gitkeep`.
+ * The summary analytics CSV the script writes, a path from the folder it
+ * runs in: in its `output/csv/`, which git ignores but for its `.gitkeep`.
  */
 export const ANALYTICS_CSV = "output/csv/xnt_rewards_analytics.csv";
 
@@ -63,14 +60,12 @@ export const ANALYTICS_CSV = "output/csv/xnt_rewards_analytics.csv";
  * Writes the summary analytics CSV with all metrics.
  *
  * @param {Object} summary - The run's summary (`summarizeRewards` in summary.js).
- * @param {string} [analyticsPath=ANALYTICS_CSV] - Path to analytics CSV file.
+ * @param {string} analyticsPath - Path to analytics CSV file.
  */
-export function writeAnalyticsCsv(summary, analyticsPath = ANALYTICS_CSV) {
+export function writeAnalyticsCsv(summary, analyticsPath) {
   const csvContent = stringify([
     ["Metric", "Value"],
     ...analyticsMetrics(summary),
   ]);
   fs.writeFileSync(analyticsPath, "﻿" + csvContent, "utf8");
-
-  console.log(`Analytics summary CSV written to: ${analyticsPath}`);
 }

@@ -3,7 +3,9 @@
 The script, `bin/end-user/fetch-total-validator-earnings.js`, lists the
 inflation rewards an X1 validator's vote account received, those of
 every epoch unless `--epochs` names how many of the last ones to read,
-and gives each reward a price in USD: XNT's price at the reward's time,
+or `--from` and `--to` a window of time
+([The Window](architecture.md#the-window)), and gives each reward a
+price in USD: XNT's price at the reward's time,
 and the reward's value at that price. This page follows that price from
 start to finish: which time it is for, which market it comes from, how
 the script reads it, and each case in which a reward gets no price.
@@ -35,6 +37,10 @@ that time:
   exit code 1 and names the epoch.
 - When the chain answers that it has no time for that block, or names no
   slot for the reward, the run stops the same way, at once.
+- A reward whose block was made before a window's start, but became
+  final within it, counts in the window, and is priced at the time it
+  became final: the time of the first block whose votes finalize it
+  ([Finality](architecture.md#finality)).
 
 So no reward gets an estimated time, and with it a price of the wrong
 hour. An epoch whose reward the endpoint fails to give is left out of

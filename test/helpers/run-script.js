@@ -195,6 +195,7 @@ function readJson(file) {
  * @param {number} [run.timeoutMs=0] - How long the run may take before it is stopped, in milliseconds; 0 for no limit
  * @param {string[]} [run.folders=["output/csv", "output/json"]] - The folders made in the folder it runs in, as the repo's top keeps them
  * @param {Object<string, string>} [run.links={}] - Links made in the folder it runs in, after its folders, each at its path, to the folder it names, which removing the folder it runs in leaves alone
+ * @param {Object<string, string>} [run.env={}] - Environment variables for the run beyond the test's own, such as TZ, which sets this computer's time zone as Node reads it
  * @returns {Promise<{code: number, killed: boolean, stdout: string, stderr: string, rows: ?Array<Object>,
  *   analytics: ?Array<Object>, json: ?Object, analyticsJson: ?Array<Object>}>} How it ended, whether it was
  *   stopped for taking too long, and what it wrote
@@ -208,6 +209,7 @@ export async function runScript({
   timeoutMs = 0,
   folders = ["output/csv", "output/json"],
   links = {},
+  env = {},
 }) {
   const dir = fs.mkdtempSync(
     path.join(os.tmpdir(), "x1-validator-analytics-test-"),
@@ -241,6 +243,7 @@ export async function runScript({
         ...(await execFileAsync(process.execPath, argv, {
           cwd: dir,
           timeout: timeoutMs,
+          env: { ...process.env, ...env },
         })),
       };
     } catch (error) {

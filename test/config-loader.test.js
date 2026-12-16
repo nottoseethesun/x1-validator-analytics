@@ -149,6 +149,7 @@ describe("config-example.json", () => {
       "outputFile",
       "requestTimeoutSeconds",
       "rpcUrl",
+      "timeZone",
       "usdStablecoinAddress",
       "verbose",
       "xntTokenAddress",

@@ -133,6 +133,24 @@ describe("fetch-total-validator-earnings.js, with a config.json it cannot take",
     }
   });
 
+  it("refuses a timeZone that is an abbreviation, or has a space around it, never correcting it", async () => {
+    for (const timeZone of ["CST", " America/Chicago"]) {
+      const run = await runScript({
+        rpcUrl: "http://127.0.0.1:1",
+        geckoTerminalUrl: "http://127.0.0.1:1",
+        config: { timeZone },
+      });
+      assert.equal(run.code, 1, JSON.stringify(timeZone));
+      assert.ok(
+        run.stderr.includes(
+          `config.json → timeZone must be a time zone named in full, such as America/Chicago, or UTC, or null for this computer's own; it is ${JSON.stringify(timeZone)}`,
+        ),
+        run.stderr,
+      );
+      assert.doesNotMatch(run.stderr, /ECONNREFUSED/);
+    }
+  });
+
   it("names every problem in config.json at once, before it asks the chain anything", async () => {
     const run = await runScript({
       rpcUrl: "http://127.0.0.1:1",

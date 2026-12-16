@@ -1,9 +1,10 @@
 /**
  * @fileoverview
  * Fetches inflation rewards for a specified vote account on the X1 blockchain (Solana fork)
- * from the previous completed epoch back to epoch 0 (full history by default), prices each
- * reward in USD at its own time, and generates two CSVs: main per-epoch rewards (with
- * cumulative columns) + separate analytics summary. Optional JSON export available.
+ * from the previous completed epoch back to epoch 0 (full history by default), or within a
+ * window of time, such as a tax year, prices each reward in USD at its own time, and
+ * generates two CSVs: main per-epoch rewards (with cumulative columns) + separate analytics
+ * summary. Optional JSON export available.
  *
  * @usage
  * `node bin/end-user/fetch-total-validator-earnings.js --help` lists every option, with
@@ -12,7 +13,10 @@
  * `parseArguments` below.
  *
  * @notes
- * - Processes from current-1 back to epoch 0 by default (full history).
+ * - Processes from current-1 back to epoch 0 by default (full history); --epochs reads the
+ *   last epochs only; --from and --to read the rewards whose blocks became final within a window
+ *   of time, on the clock of --tz's zone, this computer's unless config.json's timeZone names
+ *   another (settings/time-window.js, rewards/epochs.js).
  * - Reads each epoch's reward with getInflationReward, a method of the json-rpc api Solana
  *   defines, which X1 keeps.
  * - Per-epoch error handling: a failed query is skipped and counted, apart from an epoch the endpoint
@@ -40,8 +44,12 @@
  * - CSV files include UTF-8 BOM for correct opening in LibreOffice/Excel.
  * - A failed query in epochs 0 to 15 is expected: X1's chain was rolled back early in its life, and its
  *   endpoint cannot give the rewards of some of those epochs, epoch 15 among them.
- * - A reward's date is the block time of its effective slot, from getBlockTime(). A failed request for it is
- *   asked again twice, 2 seconds apart; when the chain still gives none, the run stops, naming the epoch.
+ * - The run reads final blocks only, and a reward falls in a window by when its block became final
+ *   (rewards/finality.js).
+ * - A reward's date is the block time of its effective slot, from getBlockTime(), written in UTC, or, for a
+ *   reward whose block was made before the window's start but became final in it, the time it became final.
+ *   A failed request for a block time is asked again twice, 2 seconds apart; when the chain still gives
+ *   none, the run stops, naming the epoch.
  * - Settings come from the shipped defaults, config-example.json at the repo's top, with config.json in the
  *   folder the script runs in laid over them (see settings/configLoader.js).
  * - Requires Node 24 or later, as the repo's package.json says.
@@ -50,8 +58,9 @@
 import fs from "node:fs";
 import path from "node:path";
 import { Connection, PublicKey } from "@solana/web3.js";
-import { Command } from "commander";
+import { Command, Option } from "commander";
 import { endQuietlyWhenOutputCloses } from "crypto-price-fetchers/lib/closed-output";
+import { checkConflicts } from "crypto-price-fetchers/lib/option-conflicts";
 import {
   asWholeNumber,
   KINDS,
@@ -67,6 +76,18 @@ import {
 } from "../../settings/configLoader.js";
 import { PUBLIC_KEY, PUBLIC_KEY_FORMATS } from "../../settings/public-key.js";
 import {
+  canonicalTimeZone,
+  computerTimeZone,
+  TIME_ZONE,
+  TIME_ZONE_FORMATS,
+} from "../../settings/time-zone.js";
+import {
+  CLOCK_TIME,
+  CLOCK_TIME_FORMATS,
+  timeWindow,
+  windowWords,
+} from "../../settings/time-window.js";
+import {
   ANALYTICS_CSV,
   writeMainCsv,
   writeAnalyticsCsv,
@@ -79,6 +100,7 @@ import {
 import { formatXnt } from "../../rewards/xnt-amount.js";
 import { geckoTerminalSource, priceTimes } from "../../rewards/xnt-price.js";
 import { rewardRows } from "../../rewards/rewards.js";
+import { readEpochRewards } from "../../rewards/epochs.js";
 import { countEpochs, summarizeRewards } from "../../reports/summary.js";
 
 /**
@@ -86,7 +108,9 @@ import { countEpochs, summarizeRewards } from "../../reports/summary.js";
  * A reward with no price is warned about, never given a stand-in price;
  * when GeckoTerminal cannot give the candles, no reward has a price.
  *
- * @param {Array<{timestamp: number}>} rewards - The rewards, with their block times in unix seconds
+ * @param {Array<{timestamp: number}>} rewards - The rewards, each with its time in unix seconds: the time
+ *   of the block that paid it, or, for a reward whose block was made before the window's start but became
+ *   final in it, when it became final
  * @param {Object} source - Where and how GeckoTerminal is asked (`geckoTerminalSource`)
  * @returns {Promise<Array<number|null>>} Each reward's price in USD per XNT, or null where it has none
  */
@@ -131,21 +155,40 @@ async function lookUpPrices(rewards, source) {
   return found.prices;
 }
 
-/** What the help says after the options: where the defaults come from, examples, exit codes. */
+/** What the help says after the options: where the defaults come from, the window, examples, exit codes. */
 const HELP_AFTER = `
-The defaults of --rpc-url, --liquidity-pool-address, --output, --verbose
-and --epochs come from the settings: the shipped defaults in
+The defaults of --rpc-url, --liquidity-pool-address, --output, --verbose,
+--epochs and --tz come from the settings: the shipped defaults in
 config-example.json, at the repo's top, with config.json in the folder
 the script runs in laid over them; --no-verbose turns off a verbose the
-settings set. When config.json is refused, --help shows the shipped
-defaults, and any other run stops: on a mistake in its options when it
-has one, else on the file's problems. When config-example.json is
-refused, every run stops on its problems, --help among them.
+settings set, and a timeZone of null names this computer's own zone.
+When config.json is refused, --help shows the shipped defaults, and any
+other run stops: on a mistake in its options when it has one, else on
+the file's problems. When config-example.json is refused, every run
+stops on its problems, --help among them.
+
+The window: a reward is kept when the block that paid it became final,
+about 12 seconds after it was made, from --from to --to, both included,
+read on the clock of --tz's zone. The reports date each reward by its
+block's time in UTC, or, when its block was made before --from but
+became final after it, by when it became final; the run prints a note
+naming each reward that finality moves into or out of the window. A
+date with its time holds a space, so it goes in quotes. A time the clock skips as it springs
+forward starts the window at the first second after the jump, or ends
+it at the last second before; a time it shows twice as it falls back
+starts the window at the first and ends it at the second.
 
 Examples:
   Every reward of a vote account, from its first epoch to the last one
   completed, written to the CSV file config.json names:
     $ node bin/end-user/fetch-total-validator-earnings.js --vote-pubkey <vote-account>
+  The rewards of the tax year 2026, from 2026-01-01 00:00:00 to
+  2026-12-31 23:59:59 on this computer's clock:
+    $ node bin/end-user/fetch-total-validator-earnings.js --vote-pubkey <vote-account> --from 2026-01-01 --to 2026-12-31
+  The same year on New York's clock, wherever the computer is:
+    $ node bin/end-user/fetch-total-validator-earnings.js --vote-pubkey <vote-account> --from 2026-01-01 --to 2026-12-31 --tz America/New_York
+  From one date and time to another, each in quotes, in 24-hour time:
+    $ node bin/end-user/fetch-total-validator-earnings.js --vote-pubkey <vote-account> --from "2026-10-01 09:30:00" --to "2026-12-31 23:59:59"
   The last 20 epochs only, with each step logged:
     $ node bin/end-user/fetch-total-validator-earnings.js --vote-pubkey <vote-account> --epochs 20 --verbose
   Every reward, with the JSON files too, in output/json/:
@@ -154,16 +197,22 @@ Examples:
     $ npm start -- --vote-pubkey <vote-account>
 
 Exit codes:
-  0  the CSV files were written, or the account had no rewards; a reward
-     query that failed is skipped, and the summary counts it, as
-     unexpected outside epochs 0 to 15
-  1  an option was wrong or missing, a settings file was refused, the folder
-     of --output, output/csv/, or, with --json, output/json/ does not
-     exist or takes no new file, --output is a folder, the vote account
-     was not found, another
-     request to the chain failed, the chain gave no block time for a
-     reward, a file could not be written, or the program reading the
-     output stopped reading before the files were written`;
+  0  the CSV files were written, or the account had no rewards in the
+     epochs read; a reward query that failed is skipped, and the summary
+     counts it, as unexpected outside epochs 0 to 15
+  1  an option was wrong or missing, --from or --to came with --epochs,
+     typed or set in config.json, the window holds no second, as when
+     --from comes after --to, this computer's time zone is not one --tz
+     takes and neither --tz nor config.json names one, an argument no
+     option takes was given, such as a time typed after its date without
+     quotes, a settings file was refused, the folder of --output,
+     output/csv/, or, with --json, output/json/ does not exist or takes
+     no new file, --output is a folder, the vote account was not found,
+     another request to the chain failed, the chain gave no block time
+     for a reward or for the end of an epoch, the chain could not tell
+     which slots were final by an end of the window, or when a reward's
+     block became final, a file could not be written, or the program
+     reading the output stopped reading before the files were written`;
 
 /**
  * The parsers of the options that take a value, made from the kinds of
@@ -176,17 +225,68 @@ const PARSE = Object.freeze({
   url: kindParser(KINDS.url),
   epochs: kindParser(KINDS.wholeAbove0, asWholeNumber),
   output: kindParser(KINDS.text),
+  clockTime: kindParser(CLOCK_TIME, (text) => text, CLOCK_TIME_FORMATS),
+  timeZone: kindParser(
+    TIME_ZONE,
+    (text) => canonicalTimeZone(text) ?? text,
+    TIME_ZONE_FORMATS,
+  ),
 });
+
+/** A time of day, as a time typed after its date without quotes reaches the command line: apart. */
+const TIME_OF_DAY = /^\d\d:\d\d:\d\d$/;
+
+/**
+ * Refuses an argument no option takes, as commander, which this command
+ * line's version lets pass, does not: a time typed after its date without
+ * quotes, which the shell splits from it, gets words of its own.
+ *
+ * @param {import('commander').Command} command - The command, parsed
+ * @returns {void}
+ */
+function refuseStrayArguments(command) {
+  const [stray] = command.args;
+  if (stray === undefined) return;
+  command.error(
+    TIME_OF_DAY.test(stray)
+      ? `error: unexpected argument '${stray}': a date with its time is one value, in quotes, as --to "2026-12-31 23:59:59"`
+      : `error: unexpected argument '${stray}': the command line takes none but its options' values`,
+    { exitCode: 1, code: "commander.excessArguments" },
+  );
+}
+
+/**
+ * The --tz option, whose default is config.json's timeZone, or, when that
+ * is null, this computer's own zone, which its help names.
+ *
+ * @param {Object} config - The settings (`loadConfig`)
+ * @returns {Option} The option
+ */
+function timeZoneOption(config) {
+  const option = new Option(
+    "--tz <zone>",
+    "the time zone on whose clock --from and --to are read, named in full, such as America/Chicago, or UTC; an abbreviation, such as CST, is refused",
+  ).argParser(PARSE.timeZone);
+  if (config.timeZone !== null) {
+    return option.default(canonicalTimeZone(config.timeZone));
+  }
+  // Commander shows a default in the help only when it is not undefined
+  const computers = computerTimeZone() ?? null;
+  return option.default(
+    computers,
+    `this computer's, ${computers ?? "which Node cannot read"}`,
+  );
+}
 
 /**
  * Reads the command line, declared with commander.
  *
  * @param {Object} config - The settings (`loadConfig`), which give the defaults.
  * @param {string[]} [argv=process.argv] - The arguments, as `process.argv` holds them
- * @returns {{votePubkey: string, rpcUrl: string, liquidityPoolAddress: string, output: string, verbose: boolean, epochs: (number|null), json: boolean}} The options
+ * @returns {{votePubkey: string, rpcUrl: string, liquidityPoolAddress: string, output: string, verbose: boolean, epochs: (number|null), from: (string|undefined), to: (string|undefined), tz: (string|null), json: boolean}} The options
  */
 function parseArguments(config, argv = process.argv) {
-  return new Command()
+  const command = new Command()
     .name("fetch-total-validator-earnings")
     .description(
       "Reads every inflation reward an X1 vote account received, prices each in USD at its own time, " +
@@ -220,18 +320,56 @@ function parseArguments(config, argv = process.argv) {
     .option("--no-verbose", "log no step, whatever config.json sets")
     .option(
       "-n, --epochs <count>",
-      "how many epochs to read, back from the last one completed; every epoch when unset",
+      "how many epochs to read, back from the last one completed; every epoch when unset; not with --from or --to",
       PARSE.epochs,
       config.epochs,
     )
+    .addOption(
+      new Option(
+        "--from <time>",
+        "the start of the window of time whose rewards to read: a date and time, YYYY-MM-DD HH:MM:SS in 24-hour time, in quotes, or a day, YYYY-MM-DD, from its 00:00:00; from the first epoch when unset",
+      )
+        .argParser(PARSE.clockTime)
+        .conflicts("epochs"),
+    )
+    .addOption(
+      new Option(
+        "--to <time>",
+        "the end of the window, its last second: a date and time, YYYY-MM-DD HH:MM:SS in 24-hour time, in quotes, or a day, YYYY-MM-DD, to its 23:59:59; up to the last epoch completed when unset",
+      )
+        .argParser(PARSE.clockTime)
+        .conflicts("epochs"),
+    )
+    .addOption(timeZoneOption(config))
     .option(
       "--json",
       `also write all of it as JSON, to ${FULL_JSON}, and the summary to ${ANALYTICS_JSON}, in the folder it runs in`,
       false,
     )
     .addHelpText("after", HELP_AFTER)
-    .parse(argv)
-    .opts();
+    .parse(argv);
+  refuseStrayArguments(command);
+  checkConflicts(command, "config.json");
+  return command.opts();
+}
+
+/**
+ * The window of time whose rewards the run keeps, from --from, --to and
+ * --tz, before the chain is asked anything.
+ *
+ * @param {Object} argv - The options (`parseArguments`)
+ * @returns {?Object} The window (`timeWindow`), or null when neither --from nor --to is given
+ * @throws {Error} When the window holds no second, or its zone, this computer's, is not one --tz takes
+ */
+function runWindow(argv) {
+  if (argv.from === undefined && argv.to === undefined) return null;
+  const zone = canonicalTimeZone(argv.tz);
+  if (zone === null) {
+    throw new Error(
+      `This computer's time zone, ${argv.tz ?? "which Node cannot read"}, is not one --tz takes: name the zone with --tz, or with config.json's timeZone, such as America/Chicago, or UTC.`,
+    );
+  }
+  return timeWindow({ from: argv.from, to: argv.to, zone });
 }
 
 /**
@@ -252,8 +390,9 @@ function fetchWithTimeLimit(limitSeconds) {
 }
 
 /**
- * Creates and returns a Solana Connection object, whose requests each get
- * their whole answer within the time limit or fail.
+ * Creates and returns a Solana Connection object, which asks for final
+ * blocks, `finalized`, in each request that takes a commitment, and whose
+ * requests each get their whole answer within the time limit or fail.
  *
  * @param {string} rpcUrl - The RPC endpoint URL.
  * @param {number} requestTimeoutSeconds - How long a request may take, in seconds.
@@ -261,7 +400,7 @@ function fetchWithTimeLimit(limitSeconds) {
  */
 function createConnection(rpcUrl, requestTimeoutSeconds) {
   return new Connection(rpcUrl, {
-    commitment: "confirmed",
+    commitment: "finalized",
     fetch: fetchWithTimeLimit(requestTimeoutSeconds),
   });
 }
@@ -336,225 +475,6 @@ async function getCurrentEpoch(connection) {
   return Number(epochInfo.epoch);
 }
 
-/** How many more times a failed getBlockTime is asked. */
-const BLOCK_TIME_RETRIES = 2;
-
-/** The wait before each new ask of a failed getBlockTime, in milliseconds. */
-const BLOCK_TIME_RETRY_WAIT_MS = 2000;
-
-/**
- * The time of a reward's block, in unix seconds, from the chain. A failed
- * request is asked again up to BLOCK_TIME_RETRIES times,
- * BLOCK_TIME_RETRY_WAIT_MS apart, so one passing error does not end a long
- * run. web3.js gives a block time as a BigInt of unix seconds, or null when
- * it has none.
- *
- * @param {Connection} connection - The X1 connection
- * @param {Object} reward - The reward, as getInflationReward gives it
- * @param {number} epoch - The reward's epoch, for the messages
- * @param {boolean} verbose - Whether to log each step
- * @returns {Promise<number>} The block's time, in unix seconds
- * @throws {Error} When the reward names no slot, the chain gives no block time for it, or every request fails, naming the epoch, and the slot when there is one
- */
-async function rewardBlockSeconds(connection, reward, epoch, verbose) {
-  const slot = reward.effectiveSlot;
-  if (slot === undefined || slot === null) {
-    throw new Error(
-      `The chain names no slot for the reward of epoch ${epoch}, so its time is unknown`,
-    );
-  }
-  for (let attempt = 0; ; attempt++) {
-    let blockTime;
-    try {
-      blockTime = await connection.getBlockTime(slot);
-    } catch (e) {
-      if (attempt >= BLOCK_TIME_RETRIES) {
-        throw new Error(
-          `getBlockTime failed ${attempt + 1} times for slot ${slot}, the reward of epoch ${epoch}: ${e.message}`,
-          { cause: e },
-        );
-      }
-      if (verbose)
-        console.warn(
-          `getBlockTime failed for slot ${slot} in epoch ${epoch}: ${e.message}; asking again`,
-        );
-      await new Promise((resolve) =>
-        setTimeout(resolve, BLOCK_TIME_RETRY_WAIT_MS),
-      );
-      continue;
-    }
-    if (blockTime === null) {
-      throw new Error(
-        `The chain gives no block time for slot ${slot}, the reward of epoch ${epoch}`,
-      );
-    }
-    if (verbose)
-      console.log(`Using real block time for epoch ${epoch}: ${blockTime}`);
-    return Number(blockTime);
-  }
-}
-
-/**
- * Fetches reward data for a single epoch with accurate timestamp using effectiveSlot.
- *
- * @param {Connection} connection - Solana connection instance.
- * @param {PublicKey} votePubkey - Vote account public key.
- * @param {number} epoch - Epoch number to query.
- * @param {boolean} verbose - Whether to log raw response and errors.
- * @returns {Promise<{outcome: "reward", reward: {epoch: number, timestamp: number, lamports: bigint}}|{outcome: "none"}|{outcome: "failed"}>}
- *   The reward, with its time in unix seconds and its amount in lamports; or `none` when the endpoint
- *   answered with no reward for the account, or a reward of 0; or `failed` when the query failed.
- * @throws {Error} When the reward's block time cannot be had (`rewardBlockSeconds`)
- */
-async function fetchSingleEpochReward(connection, votePubkey, epoch, verbose) {
-  if (verbose) console.log(`Querying inflation reward for epoch ${epoch}...`);
-
-  let inflationReward;
-  try {
-    inflationReward = await connection.getInflationReward([votePubkey], epoch);
-  } catch (e) {
-    if (verbose) console.warn(`Failed to query epoch ${epoch}: ${e.message}`);
-    return { outcome: "failed" };
-  }
-
-  if (verbose) {
-    // web3.js gives the amounts and slots as BigInts, which JSON writes
-    // only as strings
-    console.log(
-      `Raw response for epoch ${epoch}:`,
-      JSON.stringify(
-        inflationReward,
-        (_key, value) => (typeof value === "bigint" ? `${value}` : value),
-        2,
-      ),
-    );
-  }
-
-  const reward = inflationReward?.[0] ?? null;
-  if (reward === null || !(reward.amount > 0)) return { outcome: "none" };
-
-  const rewardTimestamp = await rewardBlockSeconds(
-    connection,
-    reward,
-    epoch,
-    verbose,
-  );
-
-  return {
-    outcome: "reward",
-    reward: {
-      epoch,
-      timestamp: rewardTimestamp,
-      lamports: BigInt(reward.amount),
-    },
-  };
-}
-
-/**
- * Prints a progress bar over the terminal's current line: 30 cells, as
- * many of them green as the share of epochs done, then the percentage and
- * the count of epochs, in reverse video, the terminal's text and
- * background colors swapped.
- *
- * @param {number} current - Current progress.
- * @param {number} total - Total to reach.
- */
-function displayProgressBar(current, total) {
-  const barLength = 30;
-  const filled = Math.round((current / total) * barLength);
-  const bar =
-    "\x1b[42m" +
-    "█".repeat(filled) +
-    "\x1b[0m" +
-    "▒".repeat(barLength - filled);
-  const percent = ((current / total) * 100).toFixed(0);
-  process.stdout.write(
-    `\r\x1b[7m Progress: [${bar}] ${percent}% (${current}/${total} epochs) \x1b[0m`,
-  );
-}
-
-/**
- * Processes epochs and collects reward data with per-epoch error handling and progress bar.
- *
- * @param {Connection} connection - Solana connection instance.
- * @param {PublicKey} votePubkey - Vote account public key.
- * @param {number} currentEpoch - Current epoch number.
- * @param {boolean} verbose - Whether to log detailed information.
- * @param {number|null} maxEpochs - Max number of epochs to process (null = unlimited).
- * @returns {Promise<{rewards: Array, counts: Object}>} The rewards, and the epochs counted by outcome (`countEpochs`)
- */
-async function fetchRewardsForEpochs(
-  connection,
-  votePubkey,
-  currentEpoch,
-  verbose,
-  maxEpochs = null,
-) {
-  const rewards = [];
-  const outcomes = [];
-
-  // The epochs there are, from the last one completed back to epoch 0, or
-  // fewer when --epochs asks for fewer
-  const estimatedTotal =
-    maxEpochs !== null && maxEpochs !== undefined
-      ? Math.min(maxEpochs, currentEpoch)
-      : currentEpoch;
-
-  const lastEpoch =
-    maxEpochs !== null && maxEpochs !== undefined
-      ? Math.max(0, currentEpoch - maxEpochs)
-      : 0;
-  console.log(
-    `Processing epochs from ${currentEpoch - 1} back to epoch ${lastEpoch}...`,
-  );
-
-  const updateInterval = 5;
-
-  for (let epoch = currentEpoch - 1; epoch >= 0; epoch--) {
-    const found = await fetchSingleEpochReward(
-      connection,
-      votePubkey,
-      epoch,
-      verbose,
-    );
-    outcomes.push({ epoch, outcome: found.outcome });
-
-    if (found.outcome === "reward") {
-      rewards.push(found.reward);
-      console.log(
-        `Found reward in epoch ${epoch}: ${formatXnt(found.reward.lamports)} XNT`,
-      );
-    }
-
-    if (!verbose && outcomes.length % updateInterval === 0) {
-      displayProgressBar(outcomes.length, estimatedTotal);
-    }
-
-    if (
-      maxEpochs !== null &&
-      maxEpochs !== undefined &&
-      outcomes.length >= maxEpochs
-    ) {
-      if (verbose)
-        console.log(
-          `Reached requested limit of ${maxEpochs} epochs. Stopping.`,
-        );
-      break;
-    }
-  }
-
-  if (!verbose) process.stdout.write("\r" + " ".repeat(80) + "\r");
-
-  const counts = countEpochs(outcomes);
-  if (counts.failedEpochs > 0) {
-    console.warn(
-      `Warning: ${counts.failedEpochs} epochs failed to query (skipped gracefully).`,
-    );
-  }
-
-  return { rewards, counts };
-}
-
 /**
  * Prints the final summary statistics.
  *
@@ -563,6 +483,7 @@ async function fetchRewardsForEpochs(
 function printSummary(summary) {
   console.log("\nSummary:");
   console.log(`  Final date range: ${summary.dateRange}`);
+  console.log(`  Window: ${summary.window}`);
   console.log(`  Days covered: ${summary.days}`);
   console.log(`  Total XNT earned: ${summary.totalXnt}`);
   console.log(`  Average $XNT earned per day: ${summary.averageDailyXnt}`);
@@ -646,6 +567,7 @@ async function main() {
   }
   const argv = parseArguments(config);
   if (refused !== null) throw refused;
+  const window = runWindow(argv);
   const unwritable = unwritableOutput(argv);
   if (unwritable !== null) throw new Error(unwritable);
   // endQuietlyWhenOutputCloses ends a run whose output's reader stops
@@ -666,12 +588,17 @@ async function main() {
 
   const currentEpoch = await getCurrentEpoch(connection);
 
-  const { rewards, counts } = await fetchRewardsForEpochs(
+  const words = windowWords(window, argv.epochs);
+  console.log(`Window: ${words}`);
+  const { rewards, outcomes } = await readEpochRewards(
     connection,
     votePubkey,
     currentEpoch,
-    argv.verbose,
-    argv.epochs,
+    {
+      log: argv.verbose ? "steps" : "progress",
+      maxEpochs: argv.epochs,
+      window,
+    },
   );
 
   if (rewards.length === 0) {
@@ -697,17 +624,40 @@ async function main() {
 
   // Amounts, prices, values and running totals, worked out once
   const rows = rewardRows(rewards, prices);
-  const summary = summarizeRewards(rows, counts);
+  const summary = summarizeRewards(rows, countEpochs(outcomes), words);
 
-  writeMainCsv(rows, argv.output);
-  writeAnalyticsCsv(summary);
-
-  // Optional JSON export, with the first epoch among those read in which
-  // the account had a reward
+  // The JSON export names the lowest epoch among the rewards kept, those
+  // the summary counts
   const firstRewardEpoch = Math.min(...rewards.map((reward) => reward.epoch));
-  writeJsonExport(rows, summary, { currentEpoch, firstRewardEpoch }, argv.json);
+  writeReports(rows, summary, { currentEpoch, firstRewardEpoch }, argv);
   process.exitCode = 0;
   printSummary(summary);
+}
+
+/**
+ * Writes the reports, and prints where: the rows to the CSV file
+ * `--output` names, the summary to the analytics CSV, and, with `--json`,
+ * both as JSON.
+ *
+ * @param {Array<Object>} rows - The report's rows (`rewardRows`), oldest first
+ * @param {Object} summary - The run's summary (`summarizeRewards`)
+ * @param {{currentEpoch: number, firstRewardEpoch: number}} chain - What the chain said about the vote account
+ * @param {{output: string, json: boolean}} argv - The parsed options
+ */
+function writeReports(rows, summary, chain, argv) {
+  writeMainCsv(rows, argv.output);
+  console.log(
+    `Main CSV written to: ${argv.output} (${rows.length} reward entries)`,
+  );
+  writeAnalyticsCsv(summary, ANALYTICS_CSV);
+  console.log(`Analytics summary CSV written to: ${ANALYTICS_CSV}`);
+  if (!argv.json) return;
+  writeJsonExport(rows, summary, chain, {
+    fullPath: FULL_JSON,
+    analyticsPath: ANALYTICS_JSON,
+  });
+  console.log(`Full JSON export written to: ${FULL_JSON}`);
+  console.log(`Analytics JSON export written to: ${ANALYTICS_JSON}`);
 }
 
 endQuietlyWhenOutputCloses();

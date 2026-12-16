@@ -26,7 +26,9 @@
  * are XDEX's WXNT / USDC.X pool and its two mints. requestTimeoutSeconds
  * is how long a request to the X1 endpoint may take to answer in full
  * before it counts as failed: a whole number of seconds up to 2147483, the
- * longest time limit Node's timers keep. epochs, null for every epoch, and
+ * longest time limit Node's timers keep. timeZone is the zone on whose
+ * clock --from and --to are read, null for this computer's own
+ * (`settings/time-zone.js`). epochs, null for every epoch, timeZone and
  * the other settings the command line names are the defaults of its
  * options.
  */
@@ -40,6 +42,7 @@ import {
 } from "crypto-price-fetchers/lib/settings-file";
 import { KINDS } from "crypto-price-fetchers/lib/settings-schema";
 import { PUBLIC_KEY_FORMATS, PUBLIC_KEY } from "./public-key.js";
+import { TIME_ZONE_FORMATS, TIME_ZONE_OR_COMPUTERS } from "./time-zone.js";
 
 /** The shipped defaults, at the repo's top, which git keeps: every setting, with its default. */
 const SHIPPED_FILE = fileURLToPath(
@@ -48,6 +51,12 @@ const SHIPPED_FILE = fileURLToPath(
 
 /** The settings file, in the folder the script runs in. */
 const SETTINGS_FILE = "config.json";
+
+/** The formats of the settings' schema that code checks: a public key and a time zone. */
+const SETTINGS_FORMATS = Object.freeze({
+  ...PUBLIC_KEY_FORMATS,
+  ...TIME_ZONE_FORMATS,
+});
 
 /**
  * The JSON Schema of `config.json`: each setting the script reads, of its
@@ -68,6 +77,7 @@ export const SETTINGS_SCHEMA = Object.freeze({
     outputFile: KINDS.text,
     verbose: KINDS.bool,
     epochs: KINDS.wholeAbove0OrNone,
+    timeZone: TIME_ZONE_OR_COMPUTERS,
     apiKeys: {
       type: "array",
       uniqueItems: true,
@@ -90,7 +100,7 @@ export function readShippedSettings(file = SHIPPED_FILE) {
   return readShippedFile({
     shippedFile: file,
     schema: SETTINGS_SCHEMA,
-    formats: PUBLIC_KEY_FORMATS,
+    formats: SETTINGS_FORMATS,
     shippedName: "config-example.json",
   });
 }
@@ -116,7 +126,7 @@ export function loadConfig(
   const own = readOwnSettings({
     ownFile: file,
     schema: SETTINGS_SCHEMA,
-    formats: PUBLIC_KEY_FORMATS,
+    formats: SETTINGS_FORMATS,
     ownName: SETTINGS_FILE,
   });
   return laySettings(shipped, own);

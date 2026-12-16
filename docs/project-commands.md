@@ -65,7 +65,7 @@ command runs it.
 
 | Command | Flags | Description | Example |
 | ------- | ----- | ----------- | ------- |
-| `start` | `--vote-pubkey` (required), `--rpc-url`, `--liquidity-pool-address`, `--output`/`-o`, `--epochs`/`-n`, `--verbose`/`-v`, `--no-verbose`, `--json`, `--help`/`-h` | Read the vote account's rewards and write the reports. `npm start -- --help` describes each flag, with examples and the exit codes. | `npm start -- --vote-pubkey <vote account> --json` |
+| `start` | `--vote-pubkey` (required), `--rpc-url`, `--liquidity-pool-address`, `--output`/`-o`, `--epochs`/`-n`, `--from`, `--to`, `--tz`, `--verbose`/`-v`, `--no-verbose`, `--json`, `--help`/`-h` | Read the vote account's rewards, every one, the last epochs `--epochs` asks for, or those of the window of time `--from` to `--to`, on the clock of `--tz`'s zone, and write the reports. `npm start -- --help` describes each flag, with examples and the exit codes. | `npm start -- --vote-pubkey <vote account> --from 2026-01-01 --to 2026-12-31` |
 
 ---
 
@@ -139,7 +139,7 @@ also in `bin/end-user/`, runs as the npm target `api-keys`, above.
 
 | Command | Flags | Description | Example |
 | ------- | ----- | ----------- | ------- |
-| `node bin/end-user/fetch-total-validator-earnings.js` | the flags of `start` above | The script, as `npm start` runs it. `--help` describes each flag, with examples and the exit codes. | `node bin/end-user/fetch-total-validator-earnings.js --vote-pubkey <vote account> --epochs 20` |
+| `node bin/end-user/fetch-total-validator-earnings.js` | the flags of `start` above | The script, as `npm start` runs it. `--help` describes each flag, with examples and the exit codes. | `node bin/end-user/fetch-total-validator-earnings.js --vote-pubkey <vote account> --from "2026-01-01 00:00:00" --to "2026-12-31 23:59:59" --tz America/New_York` |
 | `source ./bin/unlock-api-keys.sh` | `--help` | Asks for the key store's password, showing nothing typed, checks that it opens every key saved, and keeps it in `API_KEYS_PASSWORD` for the terminal, so the programs open their keys without asking. Runs in bash or zsh, and returns 0 when it keeps the password, 1 when it keeps none. `--help`, or `-h`, prints its help, asks nothing and returns 0. | `source ./bin/unlock-api-keys.sh` |
 
 ---

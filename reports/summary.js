@@ -5,26 +5,31 @@
  *
  * Each epoch read has one of three outcomes: a reward; no reward, when the
  * endpoint answers with none for the account, as it does for an epoch
- * before the account began or one it missed; or a failed query. A failed
+ * before the account began or one it missed, or with a reward of 0, as for
+ * a validator whose commission is 0%; or a failed query. A failed
  * query in epochs 0 to 15 is expected, since X1's chain was rolled back
  * early in its life and its endpoint cannot give the rewards of some of
- * those epochs, epoch 15 among them. The expected epochs are those from the
- * account's first reward on, less those whose query failed.
+ * those epochs, epoch 15 among them. The expected epochs are those counted
+ * from the first of them with a reward on, less those whose query failed:
+ * in a window, or with --epochs, an epoch the account missed before its
+ * first reward there is not expected.
  *
  * The total XNT is exact to the lamport; the averages are written to six
- * decimal places.
+ * decimal places. The summary names the epochs the run read: the window of
+ * time `--from` and `--to` give, on their zone's clock and in UTC, or the
+ * last epochs `--epochs` asks for, or every epoch (`windowWords`, in
+ * settings/time-window.js).
  */
 
 import moment from "moment";
+import { LAST_EARLY_EPOCH } from "../rewards/epochs.js";
 import { formatXnt } from "../rewards/xnt-amount.js";
-
-/** The last of the early epochs in which a failed query is expected, after X1's rollback. */
-const LAST_EARLY_EPOCH = 15;
 
 /**
  * Counts the epochs read by their outcome. The expected epochs are those
- * from the account's first reward on, less those whose query failed, so an
- * epoch before the account began is not expected.
+ * from the first of them with a reward on, less those whose query failed,
+ * so an epoch before the account began is not expected, nor, in a window
+ * or with --epochs, one it missed before its first reward there.
  *
  * @param {Array<{epoch: number, outcome: string}>} outcomes - Each epoch read, with its outcome
  * @returns {{totalEpochsProcessed: number, failedEpochs: number, lowEpochFailures: number, unexpectedFailures: number, epochsWithoutReward: number, expectedEpochs: number}}
@@ -84,17 +89,19 @@ function averageXnt(totalXnt, count) {
  * @param {number} counts.failedEpochs - Queries that failed
  * @param {number} counts.lowEpochFailures - Those in epochs 0 to 15, expected after X1's rollback
  * @param {number} counts.unexpectedFailures - Those in later epochs
- * @param {number} counts.epochsWithoutReward - Epochs answered with no reward for the account
- * @param {number} counts.expectedEpochs - Epochs from the account's first reward on, less the failed queries
+ * @param {number} counts.epochsWithoutReward - Epochs answered with no reward for the account, or a reward of 0
+ * @param {number} counts.expectedEpochs - Epochs from the first of them with a reward on, less the failed queries
+ * @param {string} window - The words for the epochs the run read (`windowWords`)
  * @returns {Object} The summary
  */
-export function summarizeRewards(rows, counts) {
+export function summarizeRewards(rows, counts, window) {
   const firstDate = moment.utc(rows[0].rewardDate).startOf("day");
   const lastDate = moment.utc(rows[rows.length - 1].rewardDate).startOf("day");
   const days = lastDate.diff(firstDate, "days") + 1;
   const totalXnt = formatXnt(rows.reduce((sum, row) => sum + row.lamports, 0n));
   return {
     dateRange: `${firstDate.format("YYYY-MM-DD")} to ${lastDate.format("YYYY-MM-DD")}`,
+    window,
     days,
     totalXnt,
     averageDailyXnt: averageXnt(totalXnt, days),
@@ -119,6 +126,7 @@ export function summarizeRewards(rows, counts) {
 export function analyticsMetrics(summary) {
   return [
     ["Final Date Range", summary.dateRange],
+    ["Window", summary.window],
     ["Days Covered", summary.days],
     ["Total XNT Earned", summary.totalXnt],
     ["Average $XNT Earned Per Day", summary.averageDailyXnt],
