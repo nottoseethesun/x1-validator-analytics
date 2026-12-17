@@ -27,10 +27,10 @@
  * is how long a request to the X1 endpoint may take to answer in full
  * before it counts as failed: a whole number of seconds up to 2147483, the
  * longest time limit Node's timers keep. timeZone is the zone on whose
- * clock --from and --to are read, null for this computer's own
- * (`settings/time-zone.js`). epochs, null for every epoch, timeZone and
- * the other settings the command line names are the defaults of its
- * options.
+ * clock --from and --to are read, named as crypto-price-fetchers'
+ * `canonicalTimeZone` takes it (`settings/time-zone.js`), null for this
+ * computer's own. epochs, null for every epoch, timeZone and the other
+ * settings the command line names are the defaults of its options.
  */
 
 import fs from "node:fs";
@@ -42,21 +42,30 @@ import {
 } from "crypto-price-fetchers/lib/settings-file";
 import { KINDS } from "crypto-price-fetchers/lib/settings-schema";
 import { PUBLIC_KEY_FORMATS, PUBLIC_KEY } from "./public-key.js";
-import { TIME_ZONE_FORMATS, TIME_ZONE_OR_COMPUTERS } from "./time-zone.js";
-
-/** The shipped defaults, at the repo's top, which git keeps: every setting, with its default. */
-const SHIPPED_FILE = fileURLToPath(
-  new URL("../config-example.json", import.meta.url),
-);
 
 /** The settings file, in the folder the script runs in. */
 const SETTINGS_FILE = "config.json";
 
-/** The formats of the settings' schema that code checks: a public key and a time zone. */
-const SETTINGS_FORMATS = Object.freeze({
-  ...PUBLIC_KEY_FORMATS,
-  ...TIME_ZONE_FORMATS,
+/**
+ * The kind of value of `timeZone`: a zone, as crypto-price-fetchers'
+ * `KINDS.timeZone` takes it, whose format, `time-zone`, its reader of
+ * settings files checks, or null for this computer's own.
+ */
+const TIME_ZONE_OR_COMPUTERS = Object.freeze({
+  ...KINDS.timeZone,
+  type: ["string", "null"],
+  description: `${KINDS.timeZone.description}, or null for this computer's own`,
 });
+
+/**
+ * The shipped defaults, at the repo's top, which git keeps: every
+ * setting, with its default.
+ *
+ * @returns {string} The file's path
+ */
+function shippedFile() {
+  return fileURLToPath(new URL("../config-example.json", import.meta.url));
+}
 
 /**
  * The JSON Schema of `config.json`: each setting the script reads, of its
@@ -96,11 +105,11 @@ export const SETTINGS_SCHEMA = Object.freeze({
  * @returns {Object} The settings
  * @throws {Error} When the file is missing, cannot be read, is not JSON, or has a problem the schema finds, a setting left out among them, every problem listed
  */
-export function readShippedSettings(file = SHIPPED_FILE) {
+export function readShippedSettings(file = shippedFile()) {
   return readShippedFile({
     shippedFile: file,
     schema: SETTINGS_SCHEMA,
-    formats: SETTINGS_FORMATS,
+    formats: PUBLIC_KEY_FORMATS,
     shippedName: "config-example.json",
   });
 }
@@ -126,7 +135,7 @@ export function loadConfig(
   const own = readOwnSettings({
     ownFile: file,
     schema: SETTINGS_SCHEMA,
-    formats: SETTINGS_FORMATS,
+    formats: PUBLIC_KEY_FORMATS,
     ownName: SETTINGS_FILE,
   });
   return laySettings(shipped, own);

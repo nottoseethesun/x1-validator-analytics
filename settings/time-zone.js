@@ -4,18 +4,23 @@
  * clock it keeps: the date and time it shows at a moment, and the moments
  * at which it shows a date and time.
  *
- * What: a zone is named in full, as Node's time zone database lists it,
- * such as America/Chicago, or as UTC, which that list leaves out, in any
- * letter case. A region's current name that the list spells another way,
- * such as Asia/Kolkata, which it spells Asia/Calcutta, is taken as the
- * zone it lists, and a name with a slash that `Intl` reads as UTC, such as
- * Etc/UTC, as UTC. Of the names with no slash, only UTC is taken: GMT and
- * Zulu are refused, though `Intl` reads both as UTC. An abbreviation,
- * such as CST, is refused: it can name
- * several clocks (CST is US Central, China and Cuba Standard Time), and a
- * fixed offset cannot follow daylight saving time. These are the rules of
- * the `--tz` of crypto-price-filler, the tool of crypto-price-fetchers, the
- * owner's repo of code his projects share, that fills a file's prices.
+ * What: a zone's name is read by `canonicalTimeZone`, from
+ * crypto-price-fetchers, the owner's repo of code his projects share
+ * (`crypto-price-fetchers/lib/time-zone`), so the script reads a zone as
+ * every tool of his projects does, crypto-price-filler's `--tz` among
+ * them; this module gives it to a program of one's own, which imports it
+ * from here. It takes a zone named in full, as Node's time zone database
+ * lists it, such as America/Chicago, or UTC, which that list leaves out,
+ * in any letter case, a space before or after the name dropped. A region's
+ * current name that the list spells another way, such as Asia/Kolkata,
+ * which it spells Asia/Calcutta, is taken as the zone it lists, and a name
+ * with a slash that `Intl` reads as UTC, such as Etc/UTC, as UTC. Of the
+ * names with no slash, only UTC is taken: GMT and Zulu are refused, though
+ * `Intl` reads both as UTC. An abbreviation, such as CST, is refused: it
+ * can name several clocks (CST is US Central, China and Cuba Standard
+ * Time), and a fixed offset cannot follow daylight saving time.
+ * `computerTimeZone` gives the name Node reads for this computer's zone,
+ * as it reads it, which the script names when it cannot take that zone.
  *
  * How: Node's `Intl.DateTimeFormat` gives the date and time a zone's clock
  * shows at a moment, by the offset from UTC the zone had then, so daylight
@@ -30,66 +35,13 @@
  * 1970, as the chain writes a block's time.
  */
 
+export { canonicalTimeZone } from "crypto-price-fetchers/lib/time-zone";
+
 /** How far from a date and time the moments that show it are looked for, in hours: past the widest offsets from UTC. */
 const SEARCH_HOURS = 15;
 
 /** An hour, in seconds. */
 const HOUR_SECONDS = 3600;
-
-/**
- * Every time zone `--tz` takes, by its name in lower case: the names
- * Node's time zone database lists (`Intl.supportedValuesOf`), each a
- * region such as America/Chicago, and UTC.
- *
- * @returns {Map<string, string>} Each zone's name, by that name in lower case
- */
-function zonesByLowerCase() {
-  return new Map(
-    [...Intl.supportedValuesOf("timeZone"), "UTC"].map((zone) => [
-      zone.toLowerCase(),
-      zone,
-    ]),
-  );
-}
-
-/**
- * The listed zone a region's other name resolves to, such as Asia/Calcutta
- * for Asia/Kolkata, or UTC, for such a name as Etc/UTC: a name with a
- * slash, which no abbreviation has, that `Intl` reads, resolving to a zone
- * on the list, or to UTC.
- *
- * @param {string} name - The name given
- * @param {Map<string, string>} zones - The zones, by name in lower case (`zonesByLowerCase`)
- * @returns {?string} The zone, or null
- */
-function renamedZone(name, zones) {
-  if (!name.includes("/")) return null;
-  let resolved;
-  try {
-    resolved = new Intl.DateTimeFormat("en-US", {
-      timeZone: name,
-    }).resolvedOptions().timeZone;
-  } catch {
-    return null;
-  }
-  return zones.get(resolved.toLowerCase()) ?? null;
-}
-
-/**
- * A time zone's name as Node's list spells it, or UTC, matched in any
- * letter case; or, for another name with a slash that `Intl` reads, the
- * listed zone it resolves to, or UTC.
- *
- * @param {*} name - The name given
- * @returns {?string} The zone, or null for anything else, an abbreviation
- *   such as CST, a name with no slash but UTC, such as GMT or Zulu, a name
- *   with a space before or after it, and text that is no name among them
- */
-export function canonicalTimeZone(name) {
-  if (typeof name !== "string") return null;
-  const zones = zonesByLowerCase();
-  return zones.get(name.toLowerCase()) ?? renamedZone(name, zones);
-}
 
 /**
  * This computer's time zone, as Node reads it: from the TZ environment
@@ -102,26 +54,6 @@ export function canonicalTimeZone(name) {
 export function computerTimeZone() {
   return new Intl.DateTimeFormat().resolvedOptions().timeZone;
 }
-
-/** The format that checks a time zone's name, for the schema checks. */
-export const TIME_ZONE_FORMATS = Object.freeze({
-  "time-zone": (text) => canonicalTimeZone(text) !== null,
-});
-
-/** The kind of value of `--tz`, with the words a refusal uses. */
-export const TIME_ZONE = Object.freeze({
-  type: "string",
-  format: "time-zone",
-  description: "a time zone named in full, such as America/Chicago, or UTC",
-});
-
-/** The kind of value of config.json's `timeZone`: a zone, or null for this computer's own. */
-export const TIME_ZONE_OR_COMPUTERS = Object.freeze({
-  type: ["string", "null"],
-  format: "time-zone",
-  description:
-    "a time zone named in full, such as America/Chicago, or UTC, or null for this computer's own",
-});
 
 /**
  * The seconds since 1970 at a date and time in UTC, for any year,

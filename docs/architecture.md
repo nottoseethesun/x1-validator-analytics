@@ -48,7 +48,7 @@ this repo installs ([crypto-price-fetchers](#crypto-price-fetchers)).
 | `bin/end-user/fetch-total-validator-earnings.js` | The command line, declared with commander, the package that parses a command line and writes its help: reads the settings, asks the chain for each epoch's reward, prices them, and writes the reports. `--help` lists its options, with examples and its exit codes. |
 | `settings/configLoader.js` | The settings: `config.json`, over the shipped defaults in `config-example.json`, each checked against its JSON Schema. |
 | `settings/public-key.js` | A public key, as X1 writes an address: 32 bytes in base58, the kind of value the options and settings that hold one share. |
-| `settings/time-zone.js` | A time zone named in full, the kind of value `--tz` and `timeZone` share, and the clock of a zone ([The Window](#the-window)). |
+| `settings/time-zone.js` | The clock of a time zone, and, for a program of one's own, crypto-price-fetchers' `canonicalTimeZone`, which reads a zone's name, and the name Node reads for this computer's zone ([The Window](#the-window)). |
 | `settings/time-window.js` | The window of time `--from` and `--to` give, read on a zone's clock into its first and last second ([The Window](#the-window)). |
 | `rewards/epochs.js` | Each epoch's reward, from the chain, with the time of the block that paid it, or when that block became final ([Finality](#finality)): every epoch, the last ones `--epochs` asks for, or those of the window. |
 | `rewards/finality.js` | When a block became final, from the votes the chain records, at the window's ends ([Finality](#finality)). |
@@ -171,24 +171,34 @@ refusal stops the run with exit code 1, before the chain is asked.
 
 ### The Zone
 
-`settings/time-zone.js` takes a zone's name when Node's list of zones,
+A zone's name is read by crypto-price-fetchers' `canonicalTimeZone`
+(`crypto-price-fetchers/lib/time-zone`), with which every tool of the
+owner's projects reads one: `--tz`'s parser reads it, and the shared
+reader of settings files checks `timeZone` with it, as the format
+`time-zone` of crypto-price-fetchers' kind `KINDS.timeZone`.
+`settings/time-zone.js` gives it to a program of one's own
+([Run Programmatically](run-programmatically.md#a-window-of-time)). It
+takes a zone's name when Node's list of zones,
 `Intl.supportedValuesOf("timeZone")`, each of whose names holds a slash,
 holds it in any letter case, or when it is `UTC`, which the list leaves
-out. It also takes a name with a slash that `Intl` resolves to a name on
-the list, or to `UTC`, and names the zone as the list spells it, or
-`UTC`: `US/Pacific` is taken as `America/Los_Angeles`, `Etc/UTC` and
-`Etc/GMT` as `UTC`, and `Asia/Kolkata`, the time zone database's current
-name, as `Asia/Calcutta`, the list's. It refuses any other name, never
-correcting one: an abbreviation such as `CST`, which has no slash; a name
-with a space before or after it; and any other name of the time zone
-database that the list leaves out, such as `Etc/GMT+5`.
+out, a space before or after the name dropped. It also takes a name with
+a slash that `Intl` resolves to a name on the list, or to `UTC`, and
+names the zone as the list spells it, or `UTC`: `US/Pacific` is taken as
+`America/Los_Angeles`, `Etc/UTC` and `Etc/GMT` as `UTC`, and
+`Asia/Kolkata`, the time zone database's current name, as
+`Asia/Calcutta`, the list's. It refuses any other name, never correcting
+one: an abbreviation such as `CST`, which has no slash; and any other
+name of the time zone database that the list leaves out, such as
+`Etc/GMT+5`.
 
 With no `--tz` typed and `timeZone` `null`, the zone is this computer's,
-as Node reads it: from the environment variable `TZ` when it is set,
-else from the system's settings. A window is refused when Node cannot
-read that zone, as when `TZ` names no zone Node knows, or reads one
-`--tz` does not take, such as `Etc/GMT+5`, or `+00:00`, which Node reads
-for a computer set to `GMT`.
+which crypto-price-fetchers' `platformTimeZone` reads as Node does: from
+the environment variable `TZ` when it is set, else from the system's
+settings, named as `canonicalTimeZone` names it. A window is refused,
+naming the zone as Node reads it, when Node cannot read that zone, as
+when `TZ` names no zone Node knows, or reads one `--tz` does not take,
+such as `Etc/GMT+5`, or `+00:00`, which Node reads for a computer set to
+`GMT`.
 The zone's clock is read with `Intl` ([Time](glossary.md#time)).
 
 ### The First and Last Second
@@ -407,6 +417,9 @@ new file (`crypto-price-fetchers/lib/new-file`), `checkConflicts`, which
 refuses `--from` or `--to` with an `epochs` set in `config.json`
 (`crypto-price-fetchers/lib/option-conflicts`), `dayStartSeconds`, which
 reads the day of `--from` and `--to` (`crypto-price-fetchers/lib/calendar-day`),
+`canonicalTimeZone` and `platformTimeZone`, which read a time zone's name
+and this computer's zone (`crypto-price-fetchers/lib/time-zone`,
+[The Zone](#the-zone)),
 the time
 limit on each request to the X1 endpoint, and the checks its tests make
 of each command line's help and of the repo's tracked files.
