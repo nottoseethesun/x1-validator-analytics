@@ -25,32 +25,55 @@ function readJson(name) {
   return JSON.parse(fs.readFileSync(path.join(REPO_TOP, name), "utf8"));
 }
 
+/** The first version of crypto-price-fetchers the repo takes, 2.6.1, by its minor and patch numbers. */
+const FIRST_TAKEN = Object.freeze({ minor: 6, patch: 1 });
+
 /**
- * The minor version of a 2.x version or a caret range of 2.x versions.
+ * The minor and patch numbers of a 2.x version, or of a caret range of
+ * 2.x versions.
  *
- * @param {string} version - Such as "^2.2.0" or "2.2.0"
- * @returns {(number|null)} Its minor version, or null for any other version or range
+ * @param {string} version - Such as "^2.6.1" or "2.6.1"
+ * @returns {?{minor: number, patch: number}} Its numbers, or null for any other version or range
  */
-function minorOfTwo(version) {
-  const match = /^\^?2\.(\d+)\.\d+$/.exec(version);
-  return match === null ? null : Number(match[1]);
+function numbersOfTwo(version) {
+  const match = /^\^?2\.(\d+)\.(\d+)$/.exec(version);
+  return match === null
+    ? null
+    : { minor: Number(match[1]), patch: Number(match[2]) };
+}
+
+/**
+ * Whether a 2.x version comes at or after another.
+ *
+ * @param {{minor: number, patch: number}} found - The version's numbers
+ * @param {{minor: number, patch: number}} floor - The other's
+ * @returns {boolean} Whether it does
+ */
+function atOrAfter(found, floor) {
+  return (
+    found.minor > floor.minor ||
+    (found.minor === floor.minor && found.patch >= floor.patch)
+  );
 }
 
 describe("crypto-price-fetchers", () => {
-  it("is installed from npm by a range of its versions from 2.2.0, the first whose runners of actionlint and zizmor try each download three times, each on a connection of its own, and the lockfile installs 2.2.0 or later", () => {
+  it("is installed from npm by a caret range of its versions from 2.6.1, and the lockfile installs a version the range takes: 2.6.0 is the first whose fileToWriteArgument refuses a link that leads nowhere and a file that cannot be written over, and 2.6.1 the first whose unlock script the repo's copy matches", () => {
     const range =
       readJson("package.json").dependencies["crypto-price-fetchers"];
     assert.ok(range.startsWith("^"), `${range} is a caret range`);
-    const minor = minorOfTwo(range);
-    assert.ok(minor !== null && minor >= 2, `${range} is a range from 2.2.0`);
+    const from = numbersOfTwo(range);
+    assert.ok(
+      from !== null && atOrAfter(from, FIRST_TAKEN),
+      `${range} is a range from 2.6.1`,
+    );
     const installed =
       readJson("package-lock.json").packages[
         "node_modules/crypto-price-fetchers"
       ].version;
-    const installedMinor = minorOfTwo(installed);
+    const taken = numbersOfTwo(installed);
     assert.ok(
-      installedMinor !== null && installedMinor >= 2,
-      `the lockfile installs ${installed}`,
+      taken !== null && atOrAfter(taken, from),
+      `the lockfile installs ${installed}, which ${range} takes`,
     );
   });
 });

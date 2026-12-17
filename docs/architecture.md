@@ -93,7 +93,8 @@ nothing, as its `log` says.
    shipped defaults; when the shipped defaults are refused, every run
    stops, `--help` among them. A run also stops, before the chain is
    asked, on an output file whose folder does not exist or takes no new
-   file, or one that is a folder, on a window that holds no second, and
+   file, or one that is a folder, a link that leads nowhere or a file
+   that cannot be written over, on a window that holds no second, and
    on `--from` or `--to` with `--epochs`; `--help` still answers.
 2. The script finds the vote account and the current epoch, then asks the
    endpoint for the account's inflation reward in each epoch, from the last
@@ -398,7 +399,8 @@ ones crypto-price-fetchers pins, the checks of a settings file against its
 JSON Schema and the option parsers made from the same kinds of value, the
 helper that ends a command line quietly when its output closes,
 `fileToWriteArgument`, which refuses an `--output` that is empty, a
-folder, or in a folder that does not exist or takes no new file
+folder, a link that leads nowhere, a file that cannot be written over,
+or in a folder that does not exist or takes no new file
 (`crypto-price-fetchers/lib/file-to-write`), `newFileRefusal`, with which
 the script checks that the folder of each other file it writes takes a
 new file (`crypto-price-fetchers/lib/new-file`), `checkConflicts`, which
@@ -409,11 +411,13 @@ the time
 limit on each request to the X1 endpoint, and the checks its tests make
 of each command line's help and of the repo's tracked files.
 
-`package.json` names a range of its versions, `^2.2.0`: 2.2.0 or any
-later version 2. A test holds the range to 2.2.0 or later, the first
-version whose runners of actionlint and zizmor try each download three
-times, each on a connection of its own. `package-lock.json` keeps the
-version installed, which `npm ci` installs. A change there reaches this
+`package.json` names a range of its versions, `^2.6.1`: 2.6.1 or any
+later version 2. A test holds the range to 2.6.1 or later: 2.6.0 is the
+first version whose `fileToWriteArgument` refuses a link that leads
+nowhere and a file that cannot be written over, and 2.6.1 the first
+whose `bin/unlock-api-keys.sh` this repo's copy matches, as a test
+requires ([The Unlock Script](engineering.md#the-unlock-script)).
+`package-lock.json` keeps the version installed, which `npm ci` installs. A change there reaches this
 repo in a newer version, once the lockfile takes it. From the repo's top
 folder, this sets the range to start at the newest version on npm, and
 installs that version, which the lockfile then keeps:
