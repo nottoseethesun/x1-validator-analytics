@@ -207,7 +207,8 @@ Exit codes:
      option takes was given, such as a time typed after its date without
      quotes, a settings file was refused, the folder of --output,
      output/csv/, or, with --json, output/json/ does not exist or takes
-     no new file, --output is a folder, the vote account was not found,
+     no new file, --output is a folder, a link that leads nowhere or a
+     file that cannot be written over, the vote account was not found,
      another request to the chain failed, the chain gave no block time
      for a reward or for the end of an epoch, the chain could not tell
      which slots were final by an end of the window, or when a reward's
@@ -237,9 +238,11 @@ const PARSE = Object.freeze({
 const TIME_OF_DAY = /^\d\d:\d\d:\d\d$/;
 
 /**
- * Refuses an argument no option takes, as commander, which this command
- * line's version lets pass, does not: a time typed after its date without
- * quotes, which the shell splits from it, gets words of its own.
+ * Refuses an argument no option takes. The command line lets such an
+ * argument pass commander (`allowExcessArguments`), whose own refusal
+ * cannot say how to mend it, so that this refusal can: a time typed after
+ * its date without quotes, which the shell splits from it, gets words of
+ * its own.
  *
  * @param {import('commander').Command} command - The command, parsed
  * @returns {void}
@@ -293,6 +296,8 @@ function parseArguments(config, argv = process.argv) {
         "and writes them to a CSV file with running totals, and a summary to " +
         `${ANALYTICS_CSV}, in the folder it runs in.`,
     )
+    // refuseStrayArguments, after the parse, refuses such an argument
+    .allowExcessArguments()
     .requiredOption(
       "--vote-pubkey <pubkey>",
       "the vote account's public key (required)",
@@ -519,8 +524,10 @@ function folderExists(folder) {
 /**
  * Why the run cannot write one of its files, before it asks the chain
  * anything: an --output refused by crypto-price-fetchers'
- * `fileToWriteArgument`, as empty, a folder, or in a folder that does not
- * exist or takes no new file, then the first folder of another file it
+ * `fileToWriteArgument`, as empty, in a folder that does not exist or
+ * takes no new file, or, where something is at its path already, a
+ * folder, a link that leads nowhere or a file that cannot be written
+ * over, then the first folder of another file it
  * will write that does not exist or takes no new file, output/csv/'s, for
  * the summary, then, with --json, output/json/'s. crypto-price-fetchers'
  * `newFileRefusal` tells whether a folder takes a new file, by making one

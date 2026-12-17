@@ -2,7 +2,8 @@
  * Tests of how a run of bin/end-user/fetch-total-validator-earnings.js, the real
  * script, run in a child process against stand-ins, ends and shows its
  * progress: a run whose output's reader stops reading, an --output whose
- * folder does not exist or takes no new file, or that is a folder, a run
+ * folder does not exist or takes no new file, or that is a folder, a link
+ * that leads nowhere or a file that cannot be written over, a run
  * in a folder without output/csv/ or, with --json, output/json/, or whose
  * output/csv/ takes no new file, the progress bar's count, and
  * --no-verbose turning off the verbose config.json sets.
@@ -39,6 +40,12 @@ const CURRENT_EPOCH = 20;
  * from root, whom no folder's modes stop.
  */
 const NO_PROC = !fs.existsSync("/proc") && "this system has no /proc";
+
+/**
+ * Why the test of a file that cannot be written over is skipped, or
+ * false: root writes over a file whatever its modes.
+ */
+const ROOT = process.getuid?.() === 0 && "root writes over a read-only file";
 
 describe("fetch-total-validator-earnings.js, how a run ends", () => {
   let standIns;
@@ -177,6 +184,61 @@ describe("fetch-total-validator-earnings.js, how a run ends", () => {
       assert.ok(
         run.stderr.includes(
           `option '-o, --output <file>' argument '${folder}' is invalid. It is a folder, not a file.`,
+        ),
+        run.stderr,
+      );
+      assert.equal(x1.chain.requests, asksBefore);
+    } finally {
+      fs.rmSync(folder, { recursive: true, force: true });
+    }
+  });
+
+  it(
+    "refuses an --output that is a file that cannot be written over, naming --output, before it asks the chain anything",
+    {
+      skip: ROOT,
+    },
+    async () => {
+      const folder = fs.mkdtempSync(`${os.tmpdir()}/x1-output-read-only-`);
+      const file = path.join(folder, "rewards.csv");
+      try {
+        fs.writeFileSync(file, "");
+        fs.chmodSync(file, 0o444);
+        const asksBefore = x1.chain.requests;
+        const run = await runScript({
+          rpcUrl: x1.url,
+          geckoTerminalUrl: gecko.url,
+          args: ["--output", file],
+        });
+        assert.equal(run.code, 1);
+        assert.ok(
+          run.stderr.includes(
+            `option '-o, --output <file>' argument '${file}' is invalid. It is a file that cannot be written over (EACCES).`,
+          ),
+          run.stderr,
+        );
+        assert.equal(x1.chain.requests, asksBefore);
+      } finally {
+        fs.rmSync(folder, { recursive: true, force: true });
+      }
+    },
+  );
+
+  it("refuses an --output that is a link that leads nowhere, naming --output, before it asks the chain anything", async () => {
+    const folder = fs.mkdtempSync(`${os.tmpdir()}/x1-output-link-`);
+    const link = path.join(folder, "rewards.csv");
+    try {
+      fs.symlinkSync(path.join(folder, "nowhere", "rewards.csv"), link);
+      const asksBefore = x1.chain.requests;
+      const run = await runScript({
+        rpcUrl: x1.url,
+        geckoTerminalUrl: gecko.url,
+        args: ["--output", link],
+      });
+      assert.equal(run.code, 1);
+      assert.ok(
+        run.stderr.includes(
+          `option '-o, --output <file>' argument '${link}' is invalid. It is a link that leads nowhere (ENOENT).`,
         ),
         run.stderr,
       );

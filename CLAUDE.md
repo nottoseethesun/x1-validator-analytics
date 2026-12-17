@@ -60,7 +60,8 @@ wherever it is in the repo, since one may hold the owner's data
 ([Files on Disk](docs/engineering.md#files-on-disk)). A run checks, before it asks
 the chain anything, `--output` with crypto-price-fetchers'
 `fileToWriteArgument` (`crypto-price-fetchers/lib/file-to-write`): no
-folder, in a folder that exists and takes a new file; and that the folder
+folder, link that leads nowhere or file that cannot be written over, in a
+folder that exists and takes a new file; and that the folder
 of each other file it will write exists and takes a new file, with its
 `newFileRefusal` (`crypto-price-fetchers/lib/new-file`). A test
 runs the script in a temp folder of its own, so it never writes in the
