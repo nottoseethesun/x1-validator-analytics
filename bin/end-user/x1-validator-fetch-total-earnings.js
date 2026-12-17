@@ -12,9 +12,9 @@
  * `node bin/end-user/x1-validator-fetch-total-earnings.js --help` in a clone, lists every
  * option, with examples of its common uses and its exit codes; the command line is
  * declared with commander, the package that parses command lines, in
- * `parseArguments` below. Installed, it runs in any folder: it finds its own files, such as
- * config-example.json, from its own path, and reads each path a user gives from the folder it
- * runs in.
+ * `parseArguments` below. Installed, it runs in any folder: it finds the package's own files
+ * from the path of its code, as settings/configLoader.js finds config-example.json one folder
+ * above its own, and reads each path a user gives from the folder it runs in.
  *
  * @notes
  * - Processes from current-1 back to epoch 0 by default (full history); --epochs reads the

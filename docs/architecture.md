@@ -88,9 +88,12 @@ user's path: `package.json`'s `bin` names the script
 `x1-validator-fetch-total-earnings`, and the key manager
 `x1-validator-analytics-api-keys`. Each start file opens with
 `#!/usr/bin/env node`, the line that has the system run it with Node,
-and is the program's one entry point. It finds the package's own files,
-such as `config-example.json`, from its own path, two folders above it:
-the clone's top, or the package's folder where npm installed it. It
+and is the program's one entry point. Each finds the package's own
+files, such as `config-example.json`, from the path of its own code,
+never from the folder it runs in: `settings/configLoader.js` reads the
+shipped defaults one folder above its own, and the key manager gives
+the key store the folder two above its start file, each the clone's
+top, or the package's folder where npm installed it. It
 reads the user's settings and keys from the folder of the user's own
 files ([The User's Files](#the-users-files)), and each path the user
 gives, such as `--output`, from the folder it runs in, so it writes
