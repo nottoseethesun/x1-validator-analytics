@@ -25,28 +25,17 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
-import { fileURLToPath } from "node:url";
 import { parse } from "csv-parse/sync";
 import { reportFiles } from "../../reports/report-files.js";
-import { ownSettingsIn } from "./own-settings.js";
+import { ownSettingsIn, repoTop } from "./own-settings.js";
 import { startStandInX1 } from "./stand-in-x1.js";
 import {
   serveStandInGeckoTerminal,
   standInGeckoTerminal,
 } from "./stand-in-gecko-terminal.js";
 
-const execFileAsync = promisify(execFile);
-
-/** The script under test. */
-const SCRIPT = fileURLToPath(
-  new URL(
-    "../../bin/end-user/x1-validator-fetch-total-earnings.js",
-    import.meta.url,
-  ),
-);
-
-/** The repo's top folder. */
-const REPO_TOP = fileURLToPath(new URL("../..", import.meta.url));
+/** The script under test, from the top folder of the repo or of a copy of it. */
+const SCRIPT = "bin/end-user/x1-validator-fetch-total-earnings.js";
 
 /** The folders of the script's code, from the repo's top, which a copy of it holds. */
 const CODE_FOLDERS = Object.freeze(["bin", "settings", "reports", "rewards"]);
@@ -71,38 +60,27 @@ export function runScriptCopy({ shippedText, configText, args }) {
     path.join(os.tmpdir(), "x1-validator-analytics-copy-"),
   );
   const link = path.join(top, "node_modules");
+  const repo = repoTop();
   try {
     for (const folder of CODE_FOLDERS)
-      fs.cpSync(path.join(REPO_TOP, folder), path.join(top, folder), {
+      fs.cpSync(path.join(repo, folder), path.join(top, folder), {
         recursive: true,
       });
     fs.copyFileSync(
-      path.join(REPO_TOP, "package.json"),
+      path.join(repo, "package.json"),
       path.join(top, "package.json"),
     );
     fs.writeFileSync(path.join(top, "config-example.json"), shippedText);
-    fs.symlinkSync(path.join(REPO_TOP, "node_modules"), link, "dir");
+    fs.symlinkSync(path.join(repo, "node_modules"), link, "dir");
     const dir = path.join(top, "run");
     fs.mkdirSync(dir);
     const own = ownSettingsIn(path.join(top, "config-home"), configText);
-    return spawnSync(
-      process.execPath,
-      [
-        path.join(
-          top,
-          "bin",
-          "end-user",
-          "x1-validator-fetch-total-earnings.js",
-        ),
-        ...args,
-      ],
-      {
-        cwd: dir,
-        encoding: "utf8",
-        timeout: 30000,
-        env: { ...process.env, ...own },
-      },
-    );
+    return spawnSync(process.execPath, [path.join(top, SCRIPT), ...args], {
+      cwd: dir,
+      encoding: "utf8",
+      timeout: 30000,
+      env: { ...process.env, ...own },
+    });
   } finally {
     if (fs.existsSync(link)) fs.unlinkSync(link);
     fs.rmSync(top, { recursive: true, force: true });
@@ -253,7 +231,7 @@ export async function runScript({
         JSON.stringify({ geckoTerminalApiUrl: geckoTerminalUrl, ...config }),
     );
     const argv = [
-      SCRIPT,
+      path.join(repoTop(), SCRIPT),
       "--rpc-url",
       rpcUrl,
       "--vote-pubkey",
@@ -266,7 +244,7 @@ export async function runScript({
       ended = {
         code: 0,
         killed: false,
-        ...(await execFileAsync(process.execPath, argv, {
+        ...(await promisify(execFile)(process.execPath, argv, {
           cwd: dir,
           timeout: timeoutMs,
           env: { ...process.env, ...own, ...env },
