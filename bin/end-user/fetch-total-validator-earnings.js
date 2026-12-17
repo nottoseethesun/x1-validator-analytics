@@ -50,13 +50,17 @@
  *   reward whose block was made before the window's start but became final in it, the time it became final.
  *   A failed request for a block time is asked again twice, 2 seconds apart; when the chain still gives
  *   none, the run stops, naming the epoch.
- * - Settings come from the shipped defaults, config-example.json at the repo's top, with config.json in the
- *   folder the script runs in laid over them (see settings/configLoader.js).
+ * - Settings come from the shipped defaults, config-example.json at the repo's top, with the user's
+ *   config.json in the folder of the user's own files, ~/.config/x1-validator-analytics/, laid over them
+ *   (see settings/configLoader.js and settings/own-folder.js). While the clone's top still holds a
+ *   config.json, which no program reads now, every run but a help's stops, naming the program that
+ *   moves it (tools/migration/clone-files.js).
  * - Requires Node 24 or later, as the repo's package.json says.
  */
 
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { Connection, PublicKey } from "@solana/web3.js";
 import { Command, Option } from "commander";
 import { endQuietlyWhenOutputCloses } from "crypto-price-fetchers/lib/closed-output";
@@ -73,11 +77,13 @@ import {
 } from "crypto-price-fetchers/lib/time-zone";
 import { fileToWriteArgument } from "crypto-price-fetchers/lib/file-to-write";
 import { newFileRefusal } from "crypto-price-fetchers/lib/new-file";
+import { leftInCloneStop } from "crypto-price-fetchers/util/migration/files-left-in-clone";
 import moment from "moment";
 import {
   loadConfig,
   readShippedSettings,
 } from "../../settings/configLoader.js";
+import { ownFolder } from "../../settings/own-folder.js";
 import { PUBLIC_KEY, PUBLIC_KEY_FORMATS } from "../../settings/public-key.js";
 import { computerTimeZone } from "../../settings/time-zone.js";
 import {
@@ -154,17 +160,23 @@ async function lookUpPrices(rewards, source) {
   return found.prices;
 }
 
+/** The files of a user's that the script reads, which a clone of an earlier version kept at its top (`tools/migration/clone-files.js`). */
+const LEFT_IN_CLONE = Object.freeze(["config.json"]);
+
 /** What the help says after the options: where the defaults come from, the window, examples, exit codes. */
 const HELP_AFTER = `
 The defaults of --rpc-url, --liquidity-pool-address, --output, --verbose,
 --epochs and --tz come from the settings: the shipped defaults in
-config-example.json, at the repo's top, with config.json in the folder
-the script runs in laid over them; --no-verbose turns off a verbose the
-settings set, and a timeZone of null names this computer's own zone.
-When config.json is refused, --help shows the shipped defaults, and any
-other run stops: on a mistake in its options when it has one, else on
-the file's problems. When config-example.json is refused, every run
-stops on its problems, --help among them.
+config-example.json, at the repo's top, with your config.json laid over
+them, in ~/.config/x1-validator-analytics/, or in
+x1-validator-analytics/ in the folder XDG_CONFIG_HOME names; --no-verbose
+turns off a verbose the settings set, and a timeZone of null names this
+computer's own zone. When config.json is refused, --help shows the
+shipped defaults, and any other run stops: on a mistake in its options
+when it has one, else on the file's problems. When config-example.json
+is refused, every run stops on its problems, --help among them. While the
+clone's top folder still holds a config.json, every run but --help stops,
+naming node bin/migrate-to-config-under-home-dir.js, which moves it.
 
 The window: a reward is kept when the block that paid it became final,
 about 12 seconds after it was made, from --from to --to, both included,
@@ -204,7 +216,8 @@ Exit codes:
      --from comes after --to, this computer's time zone is not one --tz
      takes and neither --tz nor config.json names one, an argument no
      option takes was given, such as a time typed after its date without
-     quotes, a settings file was refused, the folder of --output,
+     quotes, a settings file was refused, the clone's top folder holds a
+     config.json, the folder of --output,
      output/csv/, or, with --json, output/json/ does not exist or takes
      no new file, --output is a folder, a link that leads nowhere or a
      file that cannot be written over, the vote account was not found,
@@ -676,7 +689,18 @@ function writeReports(rows, summary, chain, argv) {
 }
 
 endQuietlyWhenOutputCloses();
-main().catch((err) => {
-  console.error("Error:", err.message);
-  process.exit(1);
-});
+const left = leftInCloneStop(
+  process.argv,
+  fileURLToPath(new URL("../..", import.meta.url)),
+  LEFT_IN_CLONE,
+  ownFolder(),
+);
+if (left === null) {
+  main().catch((err) => {
+    console.error("Error:", err.message);
+    process.exit(1);
+  });
+} else {
+  console.error(`Error: ${left}`);
+  process.exitCode = 1;
+}

@@ -60,7 +60,7 @@ summary to a second file.
 
 The key manager of crypto-price-fetchers, the owner's repo of code his
 projects share, which [Install](#install) brings: it lists the api keys
-the top `config.json` names, saved or not, never showing a key's
+your `config.json` names, saved or not, never showing a key's
 characters, and
 saves each key typed, encrypted with your password. The script sends no
 key today, so the list is empty.
@@ -153,11 +153,12 @@ prices XNT.
 
 The script sends no api key today: GeckoTerminal and the X1 endpoint take
 none. Should a service that takes one be added, its key is kept in
-`api-keys.json` here, which git ignores, encrypted with a password you
+`api-keys.json`, in the folder of your own files ([Configure](#configure)),
+encrypted with a password you
 choose, by crypto-price-fetchers' key store, which keeps keys as LP Ranger,
 the owner's bot that manages his 9mm V3 liquidity positions, keeps its own.
 The top `config-example.json` lists the services under `apiKeys`, and a
-list in your own `config.json` beside it takes its place; this repo's
+list in your own `config.json` takes its place; this repo's
 `npm run api-keys` runs the store's key manager, which lists their keys,
 never showing their characters, and saves each one asked for. A key is
 never a setting in a file, nor a command-line argument.
@@ -200,9 +201,11 @@ git pull
 npm ci
 ```
 
-Your `config.json` is yours alone: git ignores it, so `git pull` never
-touches it, and a newer commit's defaults reach you through
-`config-example.json`, under the settings your file sets.
+Your `config.json` is in the folder of your own files, outside the
+clone, so `git pull` never touches it, and a newer commit's defaults
+reach you through `config-example.json`, under the settings your file
+sets ([Configure](#configure)). A clone that held your files at its top
+moves them there once, as Configure says.
 
 ---
 
@@ -213,6 +216,13 @@ files the runs wrote there:
 
 ```bash
 rm -rf x1-validator-analytics
+```
+
+Your settings and keys stay in the folder of your own files
+([Configure](#configure)); delete it too to remove them:
+
+```bash
+rm -rf ~/.config/x1-validator-analytics
 ```
 
 ---
@@ -318,7 +328,9 @@ node bin/end-user/fetch-total-validator-earnings.js --vote-pubkey <vote-account>
 npm run api-keys
 ```
 
-This lists each key the top `config.json` names, saved or not, never
+This lists each key your `config.json` names, in the folder of your own
+files ([Configure](#configure)), or, with none there, the shipped
+`config-example.json`, saved or not, never
 showing its characters, and asks for each one not saved: `npm run
 api-keys` runs `bin/end-user/manage-api-keys.js`, the key manager. The script
 sends no key today, so it lists none.
@@ -359,10 +371,35 @@ package's use: the install, and an example program for each use.
 
 The script runs as it comes. Its settings are the shipped defaults, in
 `config-example.json` at the repo's top, which holds every setting, with
-`config.json`, in the folder it runs in, laid over them: each setting
-there takes the place of the same one, and a folder without one gives the
-shipped defaults, with a notice. To change a setting, copy
-`config-example.json` to `config.json` in that folder and edit the copy.
+your `config.json` laid over them: each setting there takes the place of
+the same one, and a run without one takes the shipped defaults, with a
+notice that names where it would be.
+
+Your files, `config.json` and the key store's `api-keys.json`
+([Api Keys](#api-keys)), are in the folder of your own files, in your
+home: `~/.config/x1-validator-analytics/`, or `x1-validator-analytics/`
+in the folder the environment variable `XDG_CONFIG_HOME` names, as the XDG
+Base Directory Specification has it ([Files and Security](docs/glossary.md#files-and-security)).
+Git and an update leave that folder as it is. To change a setting, make
+the folder, copy `config-example.json` to `config.json` there, and edit
+the copy; from the repo's top folder:
+
+```bash
+mkdir -p ~/.config/x1-validator-analytics
+cp config-example.json ~/.config/x1-validator-analytics/config.json
+```
+
+A clone of an earlier version kept `config.json` and `api-keys.json` at
+its top, where no program reads them now. While the clone holds either,
+each program but a help stops, naming the program that moves them. From
+the repo's top folder, it moves each file to the same path in the folder
+of your own files, or, when either is there already, moves none and
+names each, so you keep the one you want:
+
+```bash
+node bin/migrate-to-config-under-home-dir.js
+```
+
 Each file is checked against its JSON
 Schema, a description of the keys the file may hold and the kind of value
 each takes, before the script takes any setting: a key the script does

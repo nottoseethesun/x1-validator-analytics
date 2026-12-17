@@ -1,15 +1,16 @@
 /**
  * @fileoverview
  * The script's settings: the shipped defaults, `config-example.json` at
- * the repo's top, with `config.json`, in the folder the script runs in,
- * laid over them, each checked against its JSON Schema.
+ * the repo's top, with the user's `config.json`, in the folder of the
+ * user's own files (`settings/own-folder.js`), laid over them, each
+ * checked against its JSON Schema.
  *
  * What: `config-example.json`, which git keeps, holds the shipped
  * defaults: every setting, each with its default, so no default is
- * written in the code. Each setting in `config.json` takes the place of
- * the same one there, so the file needs only the settings that differ,
- * and a run in a folder without one takes the shipped defaults, with a
- * notice. Before the script takes a setting, crypto-price-fetchers'
+ * written in the code. Each setting in the user's `config.json` takes the
+ * place of the same one there, so the file needs only the settings that
+ * differ, and a run without one takes the shipped defaults, with a notice
+ * that names where it would be. Before the script takes a setting, crypto-price-fetchers'
  * shared reader of settings files (`crypto-price-fetchers/lib/settings-file`),
  * which every tool of the owner's projects reads its settings with,
  * checks each file against `SETTINGS_SCHEMA`, a JSON Schema built from
@@ -41,9 +42,10 @@ import {
   readShippedSettings as readShippedFile,
 } from "crypto-price-fetchers/lib/settings-file";
 import { KINDS } from "crypto-price-fetchers/lib/settings-schema";
+import { ownSettingsFile } from "./own-folder.js";
 import { PUBLIC_KEY_FORMATS, PUBLIC_KEY } from "./public-key.js";
 
-/** The settings file, in the folder the script runs in. */
+/** The settings file's name, as a refusal of it names it. */
 const SETTINGS_FILE = "config.json";
 
 /**
@@ -115,22 +117,22 @@ export function readShippedSettings(file = shippedFile()) {
 }
 
 /**
- * Reads the settings: `config.json`, checked against `SETTINGS_SCHEMA`,
- * over the shipped defaults.
+ * Reads the settings: the user's `config.json`, checked against
+ * `SETTINGS_SCHEMA`, over the shipped defaults.
  *
  * @param {Object} shipped - The shipped defaults (`readShippedSettings`)
- * @param {string} [file='config.json'] - The settings file, which a test names
+ * @param {string} [file] - The settings file: `config.json` in the folder of the user's own files (`ownSettingsFile`), worked out when it is read, unless a test names another
  * @param {function(string): void} [warn] - Prints the notice that there is no settings file: the console's warning, unless a test reads it
  * @returns {Object} The settings
  * @throws {Error} When the file cannot be read, is not JSON, or has a problem the schema finds, every problem listed
  */
 export function loadConfig(
   shipped,
-  file = SETTINGS_FILE,
+  file = ownSettingsFile(),
   warn = (notice) => console.warn(notice),
 ) {
   if (!fs.existsSync(file)) {
-    warn(`No ${file} in this folder: the run takes the shipped defaults.`);
+    warn(`No ${file}: the run takes the shipped defaults.`);
   }
   const own = readOwnSettings({
     ownFile: file,

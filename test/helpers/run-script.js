@@ -9,12 +9,15 @@
  * The script runs in a temp folder of its own, removed afterwards, so it
  * writes nothing into the repo, with the output/csv/ and output/json/
  * folders the repo's top keeps, unless a test names others, or a link to
- * another folder in place of one. The folder's
- * config.json points its price
- * lookup at a stand-in GeckoTerminal, and --rpc-url points it at a stand-in
- * X1 endpoint, so the run asks nothing outside the computer.
- * `runScriptCopy` runs a copy of the script instead, with shipped defaults
- * of the test's own.
+ * another folder in place of one. The user's config.json is written in a
+ * folder of the test's own, inside that one, which `XDG_CONFIG_HOME`
+ * names, laid out as the folder of the user's own files
+ * (`./own-settings.js`), and the files of a user's that the clone may
+ * hold at its top are hidden, so the run reads none of the owner's. That
+ * config.json points its price lookup at a stand-in GeckoTerminal, and
+ * --rpc-url points the run at a stand-in X1 endpoint, so the run asks
+ * nothing outside the computer. `runScriptCopy` runs a copy of the script
+ * instead, with shipped defaults of the test's own.
  */
 
 import { execFile, spawnSync } from "node:child_process";
@@ -26,6 +29,7 @@ import { fileURLToPath } from "node:url";
 import { parse } from "csv-parse/sync";
 import { ANALYTICS_CSV } from "../../reports/csvWriter.js";
 import { ANALYTICS_JSON, FULL_JSON } from "../../reports/jsonWriter.js";
+import { ownSettingsIn } from "./own-settings.js";
 import { startStandInX1 } from "./stand-in-x1.js";
 import {
   serveStandInGeckoTerminal,
@@ -53,12 +57,13 @@ const CODE_FOLDERS = Object.freeze(["bin", "settings", "reports", "rewards"]);
  * script reads `config-example.json` at its own repo's top, a file git
  * keeps, so the copy is its code, `package.json` and the
  * `config-example.json` given, in a temp folder, with a link to the repo's
- * `node_modules`; it runs from a folder inside that one, whose
- * `config.json` is the text given. Both folders are removed afterwards.
+ * `node_modules`; it runs from a folder inside that one, with the user's
+ * `config.json`, the text given, in a folder of the test's own there,
+ * which `XDG_CONFIG_HOME` names. The temp folder is removed afterwards.
  *
  * @param {Object} run - The run
  * @param {string} run.shippedText - The copy's `config-example.json`
- * @param {string} run.configText - The `config.json` of the folder it runs in
+ * @param {string} run.configText - The user's `config.json`
  * @param {string[]} run.args - Its arguments
  * @returns {import('node:child_process').SpawnSyncReturns<string>} How it ended
  */
@@ -80,14 +85,19 @@ export function runScriptCopy({ shippedText, configText, args }) {
     fs.symlinkSync(path.join(REPO_TOP, "node_modules"), link, "dir");
     const dir = path.join(top, "run");
     fs.mkdirSync(dir);
-    fs.writeFileSync(path.join(dir, "config.json"), configText);
+    const own = ownSettingsIn(path.join(top, "config-home"), configText);
     return spawnSync(
       process.execPath,
       [
         path.join(top, "bin", "end-user", "fetch-total-validator-earnings.js"),
         ...args,
       ],
-      { cwd: dir, encoding: "utf8", timeout: 30000 },
+      {
+        cwd: dir,
+        encoding: "utf8",
+        timeout: 30000,
+        env: { ...process.env, ...own },
+      },
     );
   } finally {
     if (fs.existsSync(link)) fs.unlinkSync(link);
@@ -188,10 +198,10 @@ function readJson(file) {
  *
  * @param {Object} run - The run
  * @param {string} run.rpcUrl - The stand-in X1 endpoint's url
- * @param {string} [run.geckoTerminalUrl] - The stand-in GeckoTerminal's url, which the folder's config.json names
+ * @param {string} [run.geckoTerminalUrl] - The stand-in GeckoTerminal's url, which the user's config.json names
  * @param {string[]} [run.args=[]] - Arguments beyond --rpc-url, --vote-pubkey and --output
- * @param {Object} [run.config={}] - Settings for the folder's config.json beyond the stand-in GeckoTerminal's url
- * @param {string} [run.configText] - The folder's config.json, written as given in place of the settings, for a file that is not JSON
+ * @param {Object} [run.config={}] - Settings for the user's config.json beyond the stand-in GeckoTerminal's url
+ * @param {string} [run.configText] - The user's config.json, written as given in place of the settings, for a file that is not JSON
  * @param {number} [run.timeoutMs=0] - How long the run may take before it is stopped, in milliseconds; 0 for no limit
  * @param {string[]} [run.folders=["output/csv", "output/json"]] - The folders made in the folder it runs in, as the repo's top keeps them
  * @param {Object<string, string>} [run.links={}] - Links made in the folder it runs in, after its folders, each at its path, to the folder it names, which removing the folder it runs in leaves alone
@@ -219,8 +229,8 @@ export async function runScript({
       fs.mkdirSync(path.join(dir, folder), { recursive: true });
     for (const [link, target] of Object.entries(links))
       fs.symlinkSync(target, path.join(dir, link));
-    fs.writeFileSync(
-      path.join(dir, "config.json"),
+    const own = ownSettingsIn(
+      path.join(dir, "config-home"),
       configText ??
         JSON.stringify({ geckoTerminalApiUrl: geckoTerminalUrl, ...config }),
     );
@@ -243,7 +253,7 @@ export async function runScript({
         ...(await execFileAsync(process.execPath, argv, {
           cwd: dir,
           timeout: timeoutMs,
-          env: { ...process.env, ...env },
+          env: { ...process.env, ...own, ...env },
         })),
       };
     } catch (error) {
