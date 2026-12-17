@@ -164,7 +164,6 @@ describe("config-example.json", () => {
       "geckoTerminalApiUrl",
       "geckoTerminalNetwork",
       "liquidityPoolAddress",
-      "outputFile",
       "requestTimeoutSeconds",
       "rpcUrl",
       "timeZone",

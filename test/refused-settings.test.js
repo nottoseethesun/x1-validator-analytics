@@ -177,6 +177,22 @@ describe("fetch-total-validator-earnings.js, with a config.json it cannot take",
     );
     assert.doesNotMatch(run.stderr, /ECONNREFUSED/);
   });
+
+  it("refuses an outputFile, which version 1.0.0 read, naming it, since --output names the file now", async () => {
+    const run = await runScript({
+      rpcUrl: "http://127.0.0.1:1",
+      geckoTerminalUrl: "http://127.0.0.1:1",
+      config: { outputFile: "output/csv/xnt_rewards_with_prices.csv" },
+    });
+    assert.equal(run.code, 1);
+    assert.ok(
+      run.stderr.includes(
+        "Error: config.json → outputFile is not a setting this tool reads",
+      ),
+      run.stderr,
+    );
+    assert.doesNotMatch(run.stderr, /ECONNREFUSED/);
+  });
 });
 
 describe("fetch-total-validator-earnings.js, an empty --output and --help", () => {
@@ -184,11 +200,15 @@ describe("fetch-total-validator-earnings.js, an empty --output and --help", () =
     const run = await runScript({
       rpcUrl: "http://127.0.0.1:1",
       geckoTerminalUrl: "http://127.0.0.1:1",
-      args: ["--output", ""],
+      output: "",
     });
     assert.equal(run.code, 1);
-    assert.match(run.stderr, /argument '' is invalid/);
-    assert.ok(run.stderr.includes("--output <file>"), run.stderr);
+    assert.ok(
+      run.stderr.includes(
+        "error: option '-o, --output <file>' argument '' is invalid. It names no file.",
+      ),
+      run.stderr,
+    );
   });
 
   it("answers --help with exit code 0, its defaults the shipped ones, read from config-example.json, in a folder whose config.json is refused", () => {

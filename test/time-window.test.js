@@ -18,7 +18,13 @@ import { afterEach, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { inspect } from "node:util";
 import * as sharedTimeZone from "crypto-price-fetchers/lib/time-zone";
-import { canonicalTimeZone, computerTimeZone } from "../settings/time-zone.js";
+import {
+  canonicalTimeZone,
+  computerTimeZone,
+  TIME_ZONE,
+  TIME_ZONE_FORMATS,
+  TIME_ZONE_OR_COMPUTERS,
+} from "../settings/time-zone.js";
 import {
   CLOCK_TIME_FORMATS,
   isInWindow,
@@ -112,6 +118,28 @@ describe("computerTimeZone", () => {
   it("gives a zone canonicalTimeZone refuses, for a TZ Node cannot read", () => {
     process.env.TZ = "Nowhere/Land";
     assert.equal(canonicalTimeZone(computerTimeZone()), null);
+  });
+});
+
+describe("the kinds of value of a time zone", () => {
+  it("are those version 1.0.0 exported, their format taking what canonicalTimeZone takes", () => {
+    assert.deepEqual(TIME_ZONE, {
+      type: "string",
+      format: "time-zone",
+      description: "a time zone named in full, such as America/Chicago, or UTC",
+    });
+    assert.deepEqual(TIME_ZONE_OR_COMPUTERS, {
+      type: ["string", "null"],
+      format: "time-zone",
+      description:
+        "a time zone named in full, such as America/Chicago, or UTC, or null for this computer's own",
+    });
+    assert.deepEqual(Object.keys(TIME_ZONE_FORMATS), ["time-zone"]);
+    const takes = TIME_ZONE_FORMATS["time-zone"];
+    assert.equal(takes("America/Chicago"), true);
+    assert.equal(takes("utc"), true);
+    assert.equal(takes("CST"), false);
+    assert.equal(takes("Nowhere/Land"), false);
   });
 });
 

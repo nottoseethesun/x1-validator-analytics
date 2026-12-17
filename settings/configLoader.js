@@ -31,7 +31,9 @@
  * clock --from and --to are read, named as crypto-price-fetchers'
  * `canonicalTimeZone` takes it (`settings/time-zone.js`), null for this
  * computer's own. epochs, null for every epoch, timeZone and the other
- * settings the command line names are the defaults of its options.
+ * settings the command line names are the defaults of its options. The
+ * file the reports go to is no setting: the command line's `--output`,
+ * which it requires, names it.
  */
 
 import fs from "node:fs";
@@ -44,20 +46,10 @@ import {
 import { KINDS } from "crypto-price-fetchers/lib/settings-schema";
 import { ownSettingsFile } from "./own-folder.js";
 import { PUBLIC_KEY_FORMATS, PUBLIC_KEY } from "./public-key.js";
+import { TIME_ZONE_OR_COMPUTERS } from "./time-zone.js";
 
 /** The settings file's name, as a refusal of it names it. */
 const SETTINGS_FILE = "config.json";
-
-/**
- * The kind of value of `timeZone`: a zone, as crypto-price-fetchers'
- * `KINDS.timeZone` takes it, whose format, `time-zone`, its reader of
- * settings files checks, or null for this computer's own.
- */
-const TIME_ZONE_OR_COMPUTERS = Object.freeze({
-  ...KINDS.timeZone,
-  type: ["string", "null"],
-  description: `${KINDS.timeZone.description}, or null for this computer's own`,
-});
 
 /**
  * The shipped defaults, at the repo's top, which git keeps: every
@@ -85,7 +77,6 @@ export const SETTINGS_SCHEMA = Object.freeze({
     geckoTerminalNetwork: KINDS.text,
     xntTokenAddress: PUBLIC_KEY,
     usdStablecoinAddress: PUBLIC_KEY,
-    outputFile: KINDS.text,
     verbose: KINDS.bool,
     epochs: KINDS.wholeAbove0OrNone,
     timeZone: TIME_ZONE_OR_COMPUTERS,

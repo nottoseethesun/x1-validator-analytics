@@ -51,8 +51,11 @@ export function writeMainCsv(rows, outputPath) {
 }
 
 /**
- * The summary analytics CSV the script writes, a path from the folder it
- * runs in: in its `output/csv/`, which git ignores but for its `.gitkeep`.
+ * The path, from the folder it ran in, that the script wrote the summary
+ * to in version 1.0.0, which exported it. It is kept, as it was, so that
+ * a program of one's own that imports it works as before; the script now
+ * writes the summary beside the file its `--output` names
+ * (`reports/report-files.js`).
  */
 export const ANALYTICS_CSV = "output/csv/xnt_rewards_analytics.csv";
 

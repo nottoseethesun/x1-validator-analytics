@@ -60,19 +60,24 @@ this repo installs ([crypto-price-fetchers](#crypto-price-fetchers)).
 | `rewards/xnt-amount.js` | Amounts of XNT, exact to the lamport. |
 | `rewards/rewards.js` | The report's rows, with their running totals. |
 | `reports/summary.js` | The run's summary, for the console, the analytics CSV and the analytics JSON. |
+| `reports/report-files.js` | The files a run writes beside the main CSV that `--output` names, each named from it ([A Run](#a-run)). |
 | `reports/csvWriter.js`, `reports/jsonWriter.js` | The reports. |
 
 `package.json`'s `exports` name the modules a program of one's own may
 import from the npm package x1-validator-analytics: those of the window,
 the epochs, the amounts, the rows, the summary and the reports, all but
-the command line, the settings, the public key, the prices, and the
-requests and finality `readEpochRewards` reads with
+the command line, the settings, the public key, the prices, the names of
+the files the script writes beside `--output` (`reports/report-files.js`),
+and the requests and finality `readEpochRewards` reads with
 (`rewards/chain-requests.js`, `rewards/finality.js`).
 [`docs/run-programmatically.md`](run-programmatically.md) shows their
 use. So the modules print nothing a program does not ask for: each
 writer writes only the files its caller names, the script prints where
 it wrote, and `readEpochRewards` prints each step, a progress bar, or
-nothing, as its `log` says.
+nothing, as its `log` says. Each of those modules gives every name it
+gave in version 1.0.0, the first published, so a program of one's own
+that imports one works as before
+([A Release](publish-to-npm.md#a-release)).
 
 ---
 
@@ -128,19 +133,27 @@ nothing, as its `log` says.
    that first reward's epoch.
 3. It prices each reward at its own time (see [Prices](#prices)).
 4. It writes one row per reward, oldest first, with the running totals of
-   XNT and USD, to the file `--output` or `config.json` names, by default
-   `output/csv/xnt_rewards_with_prices.csv`; the analytics summary to
-   `output/csv/xnt_rewards_analytics.csv`, in the folder it runs in; and,
-   with `--json`, both as JSON, to `output/json/xnt_rewards.json` and
-   `output/json/xnt_rewards_analytics.json`, in that folder too. The
-   folder it runs in is the repo's top, which keeps `output/csv/` and
-   `output/json/` by their `.gitkeep`, the empty file in each, and git
-   ignores everything else in them, since the reports hold the owner's
-   data and the repo is public. Before it asks the chain anything, the
-   run checks that the folder of each file it will write exists and takes
-   a new file, which crypto-price-fetchers' `newFileRefusal` tells by making
-   one there and removing it. Then it prints the
-   summary.
+   XNT and USD, to the file `--output` names, which the command line
+   requires, a path read from the folder it runs in; and, beside it, in
+   the same folder, each file named from `--output`'s name without its
+   extension (`reports/report-files.js`): the analytics summary, its name
+   with `-analytics.csv`, and, with `--json`, both as JSON, its name with
+   `.json` and with `-analytics.json`. For `--output rewards.csv`, these
+   are `rewards-analytics.csv`, `rewards.json` and
+   `rewards-analytics.json`. The user names the file, so a run writes
+   only where the user chose, from any folder; the examples, run in the
+   repo's top folder, write in its `output/`, which git keeps by its
+   `.gitkeep`, an empty file, and ignores everything else in, since the
+   reports hold the owner's data and the repo is public. Before it asks
+   the chain anything, the run checks `--output`, as commander parses
+   it, with crypto-price-fetchers' `fileToWriteArgument`: its folder
+   exists and takes a new file, which crypto-price-fetchers'
+   `newFileRefusal` tells by making one there and removing it, and
+   what is already at its path is no folder, link that leads nowhere or
+   file that cannot be written over. Each file beside it is checked
+   the same way, and, with `--json`, an `--output` that ends in `.json`,
+   in any letter case, is refused, since the full JSON would go to that
+   file. Then it prints the summary.
 
 A run sets its exit code to 1 as it starts, and to 0 once the files are
 written, or once it finds no reward above 0 in the epochs it read, when
@@ -458,12 +471,11 @@ official release, refused unless its SHA-256 and its program's are the
 ones crypto-price-fetchers pins, the checks of a settings file against its
 JSON Schema and the option parsers made from the same kinds of value, the
 helper that ends a command line quietly when its output closes,
-`fileToWriteArgument`, which refuses an `--output` that is empty, a
+`fileToWriteArgument`, which refuses an `--output`, or a file the script
+writes beside it, that is empty, a
 folder, a link that leads nowhere, a file that cannot be written over,
 or in a folder that does not exist or takes no new file
-(`crypto-price-fetchers/lib/file-to-write`), `newFileRefusal`, with which
-the script checks that the folder of each other file it writes takes a
-new file (`crypto-price-fetchers/lib/new-file`), `checkConflicts`, which
+(`crypto-price-fetchers/lib/file-to-write`), `checkConflicts`, which
 refuses `--from` or `--to` with an `epochs` set in `config.json`
 (`crypto-price-fetchers/lib/option-conflicts`), `dayStartSeconds`, which
 reads the day of `--from` and `--to` (`crypto-price-fetchers/lib/calendar-day`),

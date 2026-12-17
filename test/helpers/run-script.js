@@ -7,9 +7,9 @@
  * @module test/helpers/run-script
  *
  * The script runs in a temp folder of its own, removed afterwards, so it
- * writes nothing into the repo, with the output/csv/ and output/json/
- * folders the repo's top keeps, unless a test names others, or a link to
- * another folder in place of one. The user's config.json is written in a
+ * writes nothing into the repo, with --output a file there, rewards.csv,
+ * unless a test names another or none, and the folders and links a test
+ * names made there. The user's config.json is written in a
  * folder of the test's own, inside that one, which `XDG_CONFIG_HOME`
  * names, laid out as the folder of the user's own files
  * (`./own-settings.js`), and the files of a user's that the clone may
@@ -27,8 +27,7 @@ import path from "node:path";
 import { promisify } from "node:util";
 import { fileURLToPath } from "node:url";
 import { parse } from "csv-parse/sync";
-import { ANALYTICS_CSV } from "../../reports/csvWriter.js";
-import { ANALYTICS_JSON, FULL_JSON } from "../../reports/jsonWriter.js";
+import { reportFiles } from "../../reports/report-files.js";
 import { ownSettingsIn } from "./own-settings.js";
 import { startStandInX1 } from "./stand-in-x1.js";
 import {
@@ -169,13 +168,24 @@ export async function startStandIns(chainSettings, marketFor) {
 }
 
 /**
+ * Whether a path is a file, not a folder, as a test may make at a path
+ * the script would write, and not a link that leads nowhere.
+ *
+ * @param {string} place - The path
+ * @returns {boolean} Whether it is a file
+ */
+function isFile(place) {
+  return fs.statSync(place, { throwIfNoEntry: false })?.isFile() === true;
+}
+
+/**
  * Reads a csv the script wrote, if it wrote it.
  *
  * @param {string} file - The file
  * @returns {Array<Object>|null} Its rows, by column name, or null when there is no such file
  */
 function readCsv(file) {
-  if (!fs.existsSync(file)) return null;
+  if (!isFile(file)) return null;
   return parse(fs.readFileSync(file, "utf8"), {
     bom: true,
     columns: true,
@@ -190,7 +200,7 @@ function readCsv(file) {
  * @returns {*} Its contents, or null when there is no such file
  */
 function readJson(file) {
-  return fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")) : null;
+  return isFile(file) ? JSON.parse(fs.readFileSync(file, "utf8")) : null;
 }
 
 /**
@@ -200,24 +210,27 @@ function readJson(file) {
  * @param {string} run.rpcUrl - The stand-in X1 endpoint's url
  * @param {string} [run.geckoTerminalUrl] - The stand-in GeckoTerminal's url, which the user's config.json names
  * @param {string[]} [run.args=[]] - Arguments beyond --rpc-url, --vote-pubkey and --output
+ * @param {?string} [run.output="rewards.csv"] - The --output given, a path read from the folder it runs in, or null for none
  * @param {Object} [run.config={}] - Settings for the user's config.json beyond the stand-in GeckoTerminal's url
  * @param {string} [run.configText] - The user's config.json, written as given in place of the settings, for a file that is not JSON
  * @param {number} [run.timeoutMs=0] - How long the run may take before it is stopped, in milliseconds; 0 for no limit
- * @param {string[]} [run.folders=["output/csv", "output/json"]] - The folders made in the folder it runs in, as the repo's top keeps them
- * @param {Object<string, string>} [run.links={}] - Links made in the folder it runs in, after its folders, each at its path, to the folder it names, which removing the folder it runs in leaves alone
+ * @param {string[]} [run.folders=[]] - The folders made in the folder it runs in
+ * @param {Object<string, string>} [run.links={}] - Links made in the folder it runs in, after its folders, each at its path, to the path it names, which removing the folder it runs in leaves alone
  * @param {Object<string, string>} [run.env={}] - Environment variables for the run beyond the test's own, such as TZ, which sets this computer's time zone as Node reads it
  * @returns {Promise<{code: number, killed: boolean, stdout: string, stderr: string, rows: ?Array<Object>,
  *   analytics: ?Array<Object>, json: ?Object, analyticsJson: ?Array<Object>}>} How it ended, whether it was
- *   stopped for taking too long, and what it wrote
+ *   stopped for taking too long, and what it wrote: the main CSV, at --output, and the files beside it
+ *   (`reportFiles`), each null when it is not there
  */
 export async function runScript({
   rpcUrl,
   geckoTerminalUrl,
   args = [],
+  output = "rewards.csv",
   config = {},
   configText,
   timeoutMs = 0,
-  folders = ["output/csv", "output/json"],
+  folders = [],
   links = {},
   env = {},
 }) {
@@ -234,15 +247,13 @@ export async function runScript({
       configText ??
         JSON.stringify({ geckoTerminalApiUrl: geckoTerminalUrl, ...config }),
     );
-    const output = path.join(dir, "rewards.csv");
     const argv = [
       SCRIPT,
       "--rpc-url",
       rpcUrl,
       "--vote-pubkey",
       VOTE_PUBKEY,
-      "--output",
-      output,
+      ...(output === null ? [] : ["--output", output]),
       ...args,
     ];
     let ended;
@@ -264,16 +275,34 @@ export async function runScript({
         stderr: error.stderr ?? String(error),
       };
     }
-    return {
-      ...ended,
-      rows: readCsv(output),
-      analytics: readCsv(path.join(dir, ANALYTICS_CSV)),
-      json: readJson(path.join(dir, FULL_JSON)),
-      analyticsJson: readJson(path.join(dir, ANALYTICS_JSON)),
-    };
+    return { ...ended, ...readReports(dir, output) };
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
+}
+
+/**
+ * Reads the reports a run wrote: the main CSV, at --output, and each file
+ * beside it (`reportFiles`).
+ *
+ * @param {string} dir - The folder the run ran in
+ * @param {?string} output - The --output given, a path read from that folder, or null for none
+ * @returns {{rows: ?Array<Object>, analytics: ?Array<Object>, json: ?Object, analyticsJson: ?Array<Object>}}
+ *   Each file's contents, or null when it is not there
+ */
+function readReports(dir, output) {
+  if (output === null)
+    return { rows: null, analytics: null, json: null, analyticsJson: null };
+  const main = path.resolve(dir, output);
+  const files = reportFiles(main);
+  return {
+    rows: readCsv(main),
+    analytics: readCsv(files.analyticsCsv),
+    // An --output that ends in .json, taken without --json, is the main
+    // CSV at the full JSON's path
+    json: files.fullJson === main ? null : readJson(files.fullJson),
+    analyticsJson: readJson(files.analyticsJson),
+  };
 }
 
 /**
