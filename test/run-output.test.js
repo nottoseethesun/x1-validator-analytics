@@ -1,5 +1,5 @@
 /**
- * Tests of how a run of bin/end-user/fetch-total-validator-earnings.js, the real
+ * Tests of how a run of bin/end-user/x1-validator-fetch-total-earnings.js, the real
  * script, run in a child process against stand-ins, ends, writes its
  * reports and shows its progress: a run whose output's reader stops
  * reading; a run with no --output; the files it writes beside --output,
@@ -31,7 +31,10 @@ import {
 
 /** The script under test. */
 const SCRIPT = fileURLToPath(
-  new URL("../bin/end-user/fetch-total-validator-earnings.js", import.meta.url),
+  new URL(
+    "../bin/end-user/x1-validator-fetch-total-earnings.js",
+    import.meta.url,
+  ),
 );
 
 /** The stand-in chain's current epoch: the run reads epochs 19 to 0. */
@@ -50,7 +53,7 @@ const NO_PROC = !fs.existsSync("/proc") && "this system has no /proc";
  */
 const ROOT = process.getuid?.() === 0 && "root writes over a read-only file";
 
-describe("fetch-total-validator-earnings.js, how a run ends", () => {
+describe("x1-validator-fetch-total-earnings.js, how a run ends", () => {
   let standIns;
   let x1;
   let gecko;

@@ -1,14 +1,19 @@
 /**
  * The system test of the npm package, on a fresh Ubuntu in a container of
  * LXD: the gate passes in a copy of the repo; the package `npm pack` makes
- * installs as a dependency of a new project, every package from npm's
- * registry and none with an install script waiting on its review; and
- * there, the examples of docs/run-programmatically.md that
- * ask nothing outside the computer, a window of time and the reports, run
- * and print what the doc shows. When npm's registry has the package, a
- * second fresh container installs the version the registry gives as
- * `latest`, by `npm install x1-validator-analytics` in a new project, and
- * the same examples run there. npm is the major version CI installs.
+ * installs as the commands of the computer, by `npm install --global`,
+ * each of which answers `--help` in a folder of the user's own, the unlock
+ * script it installs keeps a password for the key manager, and none writes
+ * in the package's own folder; and it installs as a dependency of a new
+ * project, every package from npm's registry and none with an install
+ * script waiting on its review, and there, the examples of
+ * docs/run-programmatically.md that ask nothing outside the computer, a
+ * window of time and the reports, run and print what the doc shows. When
+ * npm's registry has the package, a second fresh container installs the
+ * version the registry gives as `latest`, by
+ * `npm install x1-validator-analytics` in a new project; the same examples
+ * run there, and each command that version gives, none before 1.1.0,
+ * answers `--help`. npm is the major version CI installs.
  * @module test/system/lxd-package.test
  *
  * It runs only when asked for by name, by `npm run test:system`, never in
@@ -66,6 +71,15 @@ const GUEST_REPO = `${HOME}/${PACKAGE}`;
 
 /** The folder of the container that the package's archive is packed into. */
 const GUEST_PACKS = `${HOME}/packs`;
+
+/** Where `npm install --global` puts the package in the container, under the user's global prefix (`installNode`). */
+const GUEST_GLOBAL_PACKAGE = `${HOME}/.npm-global/lib/node_modules/${PACKAGE}`;
+
+/** A folder of the container's user's own, where the commands run. */
+const GUEST_WORK = `${HOME}/work`;
+
+/** The command that sources the unlock script the package installed, by its path. */
+const UNLOCK = `source "$(npm root --global)/${PACKAGE}/bin/unlock-api-keys.sh"`;
 
 /** The doc whose examples run in the container. */
 const DOC = "docs/run-programmatically.md";
@@ -151,6 +165,66 @@ async function setUp(container, limitMs) {
   const version = await newestNode(process.versions.node.split(".")[0]);
   const npmMajor = npmMajorOf(repoTop());
   await installNode(container, { version, npmMajor, limitMs });
+}
+
+/**
+ * The commands package.json's `bin` gives, by name.
+ *
+ * @param {?Object<string, string>} bin - The `bin` of a package.json, which a version that gives no command, such as 1.0.0, lacks
+ * @returns {string[]} The commands' names
+ */
+function commandsOf(bin) {
+  return bin === undefined ? [] : Object.keys(bin);
+}
+
+/**
+ * Installs the package from the archive as the commands of the container,
+ * by `npm install --global`, and runs them in a folder of the user's own:
+ * each answers `--help`; the unlock script the package installed, sourced
+ * by its path, answers `--help`, and keeps a password piped in for the
+ * key manager, whose message names its command; and none writes anything
+ * in the package's own folder.
+ *
+ * @param {string} container - The container
+ * @returns {Promise<void>}
+ */
+async function installAndRunCommands(container) {
+  const limitMs = INSTALL_LIMIT_MS;
+  const user = (command, cwd = GUEST_WORK) =>
+    asTheUser(container, command, { cwd, limitMs });
+  await user(["mkdir", "-p", GUEST_WORK], HOME);
+  await user(["npm", "install", "--global", guestArchive()]);
+  const listing = ["find", GUEST_GLOBAL_PACKAGE, "-printf", "%P %s %T@\\n"];
+  const before = await user(listing);
+  const { bin } = JSON.parse(
+    fs.readFileSync(path.join(repoTop(), "package.json"), "utf8"),
+  );
+  for (const command of commandsOf(bin)) {
+    const help = await user([command, "--help"]);
+    assert.ok(help.startsWith(`Usage: ${command} `), `${command}: ${help}`);
+  }
+  assert.match(
+    await user(["bash", "-c", `${UNLOCK} --help`]),
+    /^Usage: source /,
+  );
+  const keeping = [
+    "bash",
+    "-c",
+    `${UNLOCK} && ${PACKAGE}-api-keys check-password`,
+  ];
+  const kept = await mustRun(
+    "Keeping a password with the unlock script the package installed",
+    "lxc",
+    asUser(container, keeping, GUEST_WORK),
+    { limitMs, input: "a stand-in password\n" },
+  );
+  assert.match(
+    kept,
+    new RegExp(
+      `No api key is saved in \\S+ yet; ${PACKAGE}-api-keys saves them with this password\\.\\n$`,
+    ),
+  );
+  assert.equal(await user(listing), before);
 }
 
 /**
@@ -253,6 +327,12 @@ describe(
     );
 
     it(
+      "installs from the archive npm packs as the commands of the computer, each answering --help, the unlock script it installs keeping a password for the key manager, and none writing in the package's own folder",
+      { timeout: INSTALL_LIMIT_MS },
+      () => installAndRunCommands(container),
+    );
+
+    it(
       "installs from the archive npm packs as a dependency of a new project, every other package from npm's registry and none with an install script waiting on its review, and runs the doc's examples that ask nothing outside, printing what the doc shows",
       { timeout: INSTALL_LIMIT_MS },
       () => installAndRunExamples(container, guestArchive()),
@@ -277,17 +357,26 @@ describe(
     after(() => remove(container), { timeout: REMOVE_LIMIT_MS });
 
     it(
-      "installs the registry's latest version, every package from npm's registry and none with an install script waiting on its review, and runs the doc's examples that ask nothing outside, printing what the doc shows",
+      "installs the registry's latest version, every package from npm's registry and none with an install script waiting on its review, runs the doc's examples that ask nothing outside, printing what the doc shows, and each command it gives answers --help",
       { timeout: INSTALL_LIMIT_MS },
       async () => {
         await installAndRunExamples(container, PACKAGE);
-        const manifest = `${HOME}/project/node_modules/${PACKAGE}/package.json`;
-        const installed = JSON.parse(
-          await asTheUser(container, ["cat", manifest], {
+        const project = `${HOME}/project`;
+        const user = (command) =>
+          asTheUser(container, command, {
+            cwd: project,
             limitMs: INSTALL_LIMIT_MS,
-          }),
-        ).version;
-        assert.equal(installed, LATEST);
+          });
+        const manifest = `node_modules/${PACKAGE}/package.json`;
+        const { version, bin } = JSON.parse(await user(["cat", manifest]));
+        assert.equal(version, LATEST);
+        for (const command of commandsOf(bin)) {
+          const help = await user([`node_modules/.bin/${command}`, "--help"]);
+          assert.ok(
+            help.startsWith(`Usage: ${command} `),
+            `${command}: ${help}`,
+          );
+        }
       },
     );
   },

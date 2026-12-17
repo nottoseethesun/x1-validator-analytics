@@ -1,5 +1,5 @@
 /**
- * Runs bin/end-user/fetch-total-validator-earnings.js, the real script, in a child
+ * Runs bin/end-user/x1-validator-fetch-total-earnings.js, the real script, in a child
  * process against stand-ins, and reads what it wrote; and starts the two
  * stand-ins a run asks, a stand-in X1 endpoint and a stand-in GeckoTerminal
  * with the hourly candles a test describes (`startStandIns`, `hourOf`,
@@ -40,7 +40,7 @@ const execFileAsync = promisify(execFile);
 /** The script under test. */
 const SCRIPT = fileURLToPath(
   new URL(
-    "../../bin/end-user/fetch-total-validator-earnings.js",
+    "../../bin/end-user/x1-validator-fetch-total-earnings.js",
     import.meta.url,
   ),
 );
@@ -88,7 +88,12 @@ export function runScriptCopy({ shippedText, configText, args }) {
     return spawnSync(
       process.execPath,
       [
-        path.join(top, "bin", "end-user", "fetch-total-validator-earnings.js"),
+        path.join(
+          top,
+          "bin",
+          "end-user",
+          "x1-validator-fetch-total-earnings.js",
+        ),
         ...args,
       ],
       {

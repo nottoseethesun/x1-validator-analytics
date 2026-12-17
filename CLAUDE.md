@@ -43,8 +43,12 @@ own. `rewards/xnt-price.js` explains the rest.
 
 The programs a reader runs from a terminal are in `bin/`. Those only an
 end user normally runs are in `bin/end-user/`, the owner's rule: the
-script, `bin/end-user/fetch-total-validator-earnings.js`, and the key
-manager. Any other program goes anywhere under `bin/` but there: `bin/`
+script, `bin/end-user/x1-validator-fetch-total-earnings.js`, and the key
+manager. The npm package gives each as a command, by the owner's names,
+`x1-validator-fetch-total-earnings` and `x1-validator-analytics-api-keys`
+(`bin` in `package.json`), and ships everything the repo offers a user,
+the owner's rule, and nothing only development uses
+([The Package](docs/publish-to-npm.md#the-package)). Any other program goes anywhere under `bin/` but there: `bin/`
 itself holds `unlock-api-keys.sh`, which a terminal sources rather than
 runs, and `migrate-to-config-under-home-dir.js`, which moves the user's
 files a clone of an earlier version kept at its top. Code that serves
@@ -193,7 +197,10 @@ Every command line in this repo answers `--help`, and `-h`, with all it
 takes and how to use it: each option and argument with what it does, then
 examples of its common uses, each a full command and what it does, and its
 exit codes. An npm target that runs one passes the flag through, as
-`npm run <target> -- --help`. Each is declared with commander, the package
+`npm run <target> -- --help`. The help of each command the package gives,
+run from the clone, names the installed command in place of the clone's
+form, and the docs name the installed form beside each clone form, the
+clone's first (the owner's rule). Each is declared with commander, the package
 that parses command lines, so the options its help lists come from the
 declaration the program parses; the examples and exit codes go in the
 help's closing text (`addHelpText("after", …)`). Each option's value is
@@ -247,7 +254,9 @@ squashed, and no branch is deleted. A change reaches `main` by
 [the eight steps](docs/engineering.md#the-eight-steps-to-main), LP
 Ranger's, copied with this repo's gate and checks; when LP Ranger's
 `docs/claude/CLAUDE-CI.md` changes, the copy is brought up to date by
-hand.
+hand. A release, which the owner's word starts, is staged on npm by
+`publish.yml` when he publishes a release on GitHub, and published when
+he approves it ([A Release](docs/publish-to-npm.md#a-release)).
 
 ## Supported versions of Node
 
@@ -263,7 +272,7 @@ CI runs the gate on each, as two checks named for their roles, never for
 their versions: `check-latest-nodejs-lts` and
 `check-oldest-nodejs-supported`, in `ci.yml`. Moving to newer versions
 changes the two `node-version` values there, `NODE_VERSION` in
-`security-audit.yml`, `engines` and the docs, but never a check's or a
+`security-audit.yml` and `publish.yml`, `engines` and the docs, but never a check's or a
 file's name, so `main`'s required checks stay as they are.
 
 ## Tests

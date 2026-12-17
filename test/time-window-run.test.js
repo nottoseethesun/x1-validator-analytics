@@ -1,5 +1,5 @@
 /**
- * Tests of fetch-total-validator-earnings.js, the real script, reading the
+ * Tests of x1-validator-fetch-total-earnings.js, the real script, reading the
  * rewards of a window of time, `--from` to `--to` on the clock of `--tz`'s
  * zone, run in a child process against a stand-in X1 endpoint and a
  * stand-in GeckoTerminal, so they ask nothing outside the computer.
@@ -72,7 +72,7 @@ function flatMarketFrom(firstEpoch) {
 /** What a run's window line says, as the console shows it. */
 const WINDOW_LINE = /^Window: (.*)$/m;
 
-describe("fetch-total-validator-earnings.js, a window in UTC over recent epochs", () => {
+describe("x1-validator-fetch-total-earnings.js, a window in UTC over recent epochs", () => {
   let standIns;
   let run;
   let chain;
@@ -192,7 +192,7 @@ describe("fetch-total-validator-earnings.js, a window in UTC over recent epochs"
   });
 });
 
-describe("fetch-total-validator-earnings.js, a reward whose block became final in the hour after it was made", () => {
+describe("x1-validator-fetch-total-earnings.js, a reward whose block became final in the hour after it was made", () => {
   it("dates and prices it by the hour it became final, as a window that starts at that hour keeps it", async () => {
     // The chain's clock is set so that epoch 494's reward is made at
     // 21:59:57 UTC and becomes final 12 seconds later, at 22:00:09, and
@@ -235,7 +235,7 @@ describe("fetch-total-validator-earnings.js, a reward whose block became final i
   });
 });
 
-describe("fetch-total-validator-earnings.js, a window of days in a time zone", () => {
+describe("x1-validator-fetch-total-earnings.js, a window of days in a time zone", () => {
   let standIns;
 
   before(async () => {
@@ -331,7 +331,7 @@ describe("fetch-total-validator-earnings.js, a window of days in a time zone", (
   });
 });
 
-describe("fetch-total-validator-earnings.js, a window whose end is an epoch whose next one's first slot was skipped", () => {
+describe("x1-validator-fetch-total-earnings.js, a window whose end is an epoch whose next one's first slot was skipped", () => {
   it("ends the epoch at the first block of the next, as X1 skipped the first slot of four epochs", async () => {
     const standIns = await startStandIns(
       { skippedEpochStarts: { 497: 4 } },
@@ -420,7 +420,7 @@ describe("fetch-total-validator-earnings.js, a window whose end is an epoch whos
   });
 });
 
-describe("fetch-total-validator-earnings.js, a window over X1's early epochs, whose ends are out of order", () => {
+describe("x1-validator-fetch-total-earnings.js, a window over X1's early epochs, whose ends are out of order", () => {
   it("places each of epochs 0 to 15 by its own time, its reward's, or its end's when it has none", async () => {
     // Epoch 9's blocks moved back two and a half epochs, so epoch 8 ends
     // before epoch 7, as X1's did after its rollback; epochs 3 and 15
@@ -493,7 +493,7 @@ describe("fetch-total-validator-earnings.js, a window over X1's early epochs, wh
   });
 });
 
-describe("fetch-total-validator-earnings.js, a window it refuses", () => {
+describe("x1-validator-fetch-total-earnings.js, a window it refuses", () => {
   let standIns;
 
   before(async () => {

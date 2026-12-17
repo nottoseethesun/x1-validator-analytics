@@ -20,7 +20,8 @@
  * repo, so a command line added later is held to the rule too. Each
  * command line's help also runs into a pipe closed before the help is
  * written, as `head` closes it, and must end with exit code 0 and nothing
- * on stderr.
+ * on stderr. And the help of each command the package installs, run from
+ * the clone, names that command in place of the clone's form.
  */
 
 import { describe, it } from "node:test";
@@ -70,7 +71,7 @@ const DEPENDENCY_BINS = Object.freeze(
  */
 const COMMAND_LINES = Object.freeze(
   [
-    { file: "bin/end-user/fetch-total-validator-earnings.js", command: [] },
+    { file: "bin/end-user/x1-validator-fetch-total-earnings.js", command: [] },
     { file: "bin/end-user/manage-api-keys.js", command: [] },
     { file: "bin/end-user/manage-api-keys.js", command: ["set"] },
     { file: "bin/end-user/manage-api-keys.js", command: ["check-password"] },
@@ -90,6 +91,37 @@ describe("every command line's help", () => {
       assert.deepEqual(helpOf(REPO_TOP, commandLine, "-h"), help);
     });
   }
+});
+
+/**
+ * The words with which each command's help, run from the clone, names its
+ * other form, the command the package installs, each read with its
+ * spaces as one.
+ */
+const BOTH_FORMS = Object.freeze({
+  "bin/end-user/x1-validator-fetch-total-earnings.js":
+    "Installed from npm, the command is x1-validator-fetch-total-earnings, typed in any folder in place of node bin/end-user/x1-validator-fetch-total-earnings.js",
+  "bin/end-user/manage-api-keys.js":
+    "Installed from npm, the command is x1-validator-analytics-api-keys, typed in any folder in place of npm run api-keys --.",
+});
+
+describe("each command's help", () => {
+  it("names, run from the clone, the command the package installs in its place, for each command package.json's bin gives", () => {
+    const { bin } = JSON.parse(
+      fs.readFileSync(path.join(REPO_TOP, "package.json"), "utf8"),
+    );
+    assert.deepEqual(Object.values(bin).sort(), Object.keys(BOTH_FORMS).sort());
+    for (const [command, file] of Object.entries(bin)) {
+      const help = helpOf(
+        REPO_TOP,
+        { file, command: [], env: NO_OWN_SETTINGS },
+        "--help",
+      );
+      assert.equal(help.status, 0, help.stderr);
+      const words = help.stdout.replace(/\s+/g, " ");
+      assert.ok(words.includes(BOTH_FORMS[file]), `${command}: ${words}`);
+    }
+  });
 });
 
 describe("every command line's help into a closed pipe", () => {

@@ -1,8 +1,12 @@
 {
   "name": "x1-validator-analytics",
-  "version": "1.0.0",
-  "description": "Modules that read an X1 validator's inflation rewards, of every epoch or of a window of time by when their blocks became final, and write them with running totals and a summary to CSV and JSON reports. The script that prices them in USD runs from a clone of the repo.",
+  "version": "1.1.0",
+  "description": "A command-line tool for X1 validators, with its modules and a key manager: x1-validator-fetch-total-earnings reads the inflation rewards a vote account received, of every epoch or of a window of time by when their blocks became final, prices each in USD at its own time, and writes them with running totals and a summary to CSV and JSON reports.",
   "type": "module",
+  "bin": {
+    "x1-validator-fetch-total-earnings": "bin/end-user/x1-validator-fetch-total-earnings.js",
+    "x1-validator-analytics-api-keys": "bin/end-user/manage-api-keys.js"
+  },
   "exports": {
     "./settings/time-window": "./settings/time-window.js",
     "./settings/time-zone": "./settings/time-zone.js",
@@ -14,19 +18,29 @@
     "./reports/jsonWriter": "./reports/jsonWriter.js"
   },
   "files": [
-    "settings/time-window.js",
-    "settings/time-zone.js",
+    "bin/end-user/manage-api-keys.js",
+    "bin/end-user/x1-validator-fetch-total-earnings.js",
+    "bin/unlock-api-keys.sh",
+    "config-example.json",
+    "docs/",
+    "reports/csvWriter.js",
+    "reports/jsonWriter.js",
+    "reports/report-files.js",
+    "reports/summary.js",
     "rewards/chain-requests.js",
     "rewards/epochs.js",
     "rewards/finality.js",
     "rewards/rewards.js",
     "rewards/xnt-amount.js",
-    "reports/csvWriter.js",
-    "reports/jsonWriter.js",
-    "reports/summary.js"
+    "rewards/xnt-price.js",
+    "settings/configLoader.js",
+    "settings/own-folder.js",
+    "settings/public-key.js",
+    "settings/time-window.js",
+    "settings/time-zone.js"
   ],
   "scripts": {
-    "start": "node bin/end-user/fetch-total-validator-earnings.js",
+    "start": "node bin/end-user/x1-validator-fetch-total-earnings.js",
     "api-keys": "node bin/end-user/manage-api-keys.js",
     "prelint": "husky",
     "lint": "eslint . --max-warnings 0 && markdownlint-cli2 && npm run format:check && run-actionlint .github/workflows/*.yml && run-zizmor --min-severity high . && npm run knip:files",

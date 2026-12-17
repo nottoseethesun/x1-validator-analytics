@@ -1,5 +1,8 @@
+#!/usr/bin/env node
 /**
- * The api key manager of x1-validator-analytics: `npm run api-keys`.
+ * The api key manager of x1-validator-analytics: the command
+ * `x1-validator-analytics-api-keys`, which the package installs, or
+ * `npm run api-keys` in a clone.
  * @module bin/end-user/manage-api-keys
  *
  * What: lists the api keys of the services this project's `config.json`
@@ -12,8 +15,13 @@
  * the rest.
  *
  * How: the manager is crypto-price-fetchers' (`api-key-store`), run with
- * the repo's top folder, two above this one, as the project's top folder,
- * which holds the shipped `config-example.json`. The user's `config.json`
+ * the folder two above this one as the project's top folder, which holds
+ * the shipped `config-example.json`: the clone's top, or the package's
+ * folder where npm installed it. Given the command, `KEY_MANAGER_COMMAND`,
+ * the store words each help and message for the form the user types:
+ * installed, the command and the unlock script by its full path; in a
+ * clone, `npm run api-keys` and `source ./bin/unlock-api-keys.sh`, with
+ * the help naming the command too. The user's `config.json`
  * and `api-keys.json` are in the folder of the user's own files, in the
  * home folder (`../../settings/own-folder.js`). While a clone holds either
  * file at its top, where no program reads them now, every run but a
@@ -27,8 +35,11 @@ import { endQuietlyWhenOutputCloses } from "crypto-price-fetchers/lib/closed-out
 import { leftInCloneStop } from "crypto-price-fetchers/util/migration/files-left-in-clone";
 import { ownFolder } from "../../settings/own-folder.js";
 
-/** The clone's top folder, two above this one. */
+/** The project's top folder, two above this one: the clone's top, or the installed package's folder. */
 const PROJECT_TOP = fileURLToPath(new URL("../..", import.meta.url));
+
+/** The key manager's command, as the package installs it (package.json's `bin`). */
+const KEY_MANAGER_COMMAND = "x1-validator-analytics-api-keys";
 
 /** The key store's files of a user's, which a clone of an earlier version kept at its top (`tools/migration/clone-files.js`). */
 const LEFT_IN_CLONE = Object.freeze(["config.json", "api-keys.json"]);
@@ -41,6 +52,7 @@ if (left === null) {
   process.exitCode = await runKeyManager(process.argv, {
     projectTop: PROJECT_TOP,
     ownFolder: own,
+    command: KEY_MANAGER_COMMAND,
   });
 } else {
   console.error(`Error: ${left}`);
