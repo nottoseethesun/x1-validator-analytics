@@ -23,7 +23,9 @@
  * How: a day is read with crypto-price-fetchers' `dayStartSeconds`
  * (`crypto-price-fetchers/lib/calendar-day`), which refuses a day the
  * calendar does not have, such as 2026-02-30; a time of day, from 00:00:00
- * to 23:59:59. The zone's clock is read with `settings/time-zone.js`. The
+ * to 23:59:59. The zone's clock is read with `settings/time-zone.js`, and
+ * its name checked with crypto-price-fetchers' `canonicalTimeZone`
+ * (`crypto-price-fetchers/lib/time-zone`). The
  * script's parsers refuse an end or a zone it cannot take before it reads
  * the window; a program of one's own that calls `timeWindow`, `isInWindow`
  * or `windowWords` gets a TypeError naming the value, never a window, an
@@ -34,12 +36,8 @@
 
 import { inspect } from "node:util";
 import { dayStartSeconds } from "crypto-price-fetchers/lib/calendar-day";
-import {
-  canonicalTimeZone,
-  clockText,
-  jumpPast,
-  momentsShowing,
-} from "./time-zone.js";
+import { canonicalTimeZone } from "crypto-price-fetchers/lib/time-zone";
+import { clockText, jumpPast, momentsShowing } from "./time-zone.js";
 
 /** A day, in seconds. */
 const DAY_SECONDS = 24 * 60 * 60;

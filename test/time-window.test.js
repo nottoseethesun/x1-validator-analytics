@@ -17,6 +17,7 @@
 import { afterEach, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { inspect } from "node:util";
+import * as sharedTimeZone from "crypto-price-fetchers/lib/time-zone";
 import { canonicalTimeZone, computerTimeZone } from "../settings/time-zone.js";
 import {
   CLOCK_TIME_FORMATS,
@@ -54,6 +55,10 @@ function windowIn(from, to, zone) {
 }
 
 describe("canonicalTimeZone", () => {
+  it("is crypto-price-fetchers' own, which settings/time-zone.js gives a program of one's own", () => {
+    assert.equal(canonicalTimeZone, sharedTimeZone.canonicalTimeZone);
+  });
+
   it("takes a zone named in full, in any case, and UTC", () => {
     assert.equal(canonicalTimeZone("America/Chicago"), "America/Chicago");
     assert.equal(canonicalTimeZone("america/chicago"), "America/Chicago");
@@ -67,14 +72,18 @@ describe("canonicalTimeZone", () => {
     assert.equal(canonicalTimeZone("US/Pacific"), "America/Los_Angeles");
   });
 
-  it("refuses an abbreviation, a name with no slash but UTC, a name with spaces around it, an unknown name, and no name, never correcting one", () => {
+  it("drops a space before or after a name", () => {
+    assert.equal(canonicalTimeZone(" America/Chicago"), "America/Chicago");
+    assert.equal(canonicalTimeZone("utc "), "UTC");
+  });
+
+  it("refuses an abbreviation, a name with no slash but UTC, an unknown name, and no name, never correcting one", () => {
     for (const name of [
       "CST",
       "EST",
       "GMT",
       "Zulu",
-      " America/Chicago",
-      "America/Chicago ",
+      " EST ",
       "Nowhere/Land",
       "Etc/Unknown",
       "",

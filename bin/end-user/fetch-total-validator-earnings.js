@@ -67,6 +67,10 @@ import {
   kindParser,
 } from "crypto-price-fetchers/lib/settings-schema";
 import { fetchWithinTimeLimit } from "crypto-price-fetchers/lib/time-limited-fetch";
+import {
+  canonicalTimeZone,
+  platformTimeZone,
+} from "crypto-price-fetchers/lib/time-zone";
 import { fileToWriteArgument } from "crypto-price-fetchers/lib/file-to-write";
 import { newFileRefusal } from "crypto-price-fetchers/lib/new-file";
 import moment from "moment";
@@ -75,12 +79,7 @@ import {
   readShippedSettings,
 } from "../../settings/configLoader.js";
 import { PUBLIC_KEY, PUBLIC_KEY_FORMATS } from "../../settings/public-key.js";
-import {
-  canonicalTimeZone,
-  computerTimeZone,
-  TIME_ZONE,
-  TIME_ZONE_FORMATS,
-} from "../../settings/time-zone.js";
+import { computerTimeZone } from "../../settings/time-zone.js";
 import {
   CLOCK_TIME,
   CLOCK_TIME_FORMATS,
@@ -228,9 +227,8 @@ const PARSE = Object.freeze({
   output: kindParser(KINDS.text),
   clockTime: kindParser(CLOCK_TIME, (text) => text, CLOCK_TIME_FORMATS),
   timeZone: kindParser(
-    TIME_ZONE,
+    KINDS.timeZone,
     (text) => canonicalTimeZone(text) ?? text,
-    TIME_ZONE_FORMATS,
   ),
 });
 
@@ -259,8 +257,20 @@ function refuseStrayArguments(command) {
 }
 
 /**
+ * The name of this computer's time zone as Node reads it, for the words
+ * of the help and of a refusal.
+ *
+ * @returns {string} The name, or words saying Node cannot read one
+ */
+function computersZoneWords() {
+  return computerTimeZone() ?? "which Node cannot read";
+}
+
+/**
  * The --tz option, whose default is config.json's timeZone, or, when that
- * is null, this computer's own zone, which its help names.
+ * is null, this computer's own zone, as crypto-price-fetchers'
+ * `platformTimeZone` reads it, or null when that is none --tz takes,
+ * which its help names.
  *
  * @param {Object} config - The settings (`loadConfig`)
  * @returns {Option} The option
@@ -273,11 +283,10 @@ function timeZoneOption(config) {
   if (config.timeZone !== null) {
     return option.default(canonicalTimeZone(config.timeZone));
   }
-  // Commander shows a default in the help only when it is not undefined
-  const computers = computerTimeZone() ?? null;
+  const computers = platformTimeZone();
   return option.default(
     computers,
-    `this computer's, ${computers ?? "which Node cannot read"}`,
+    `this computer's, ${computers ?? computersZoneWords()}`,
   );
 }
 
@@ -368,13 +377,12 @@ function parseArguments(config, argv = process.argv) {
  */
 function runWindow(argv) {
   if (argv.from === undefined && argv.to === undefined) return null;
-  const zone = canonicalTimeZone(argv.tz);
-  if (zone === null) {
+  if (argv.tz === null) {
     throw new Error(
-      `This computer's time zone, ${argv.tz ?? "which Node cannot read"}, is not one --tz takes: name the zone with --tz, or with config.json's timeZone, such as America/Chicago, or UTC.`,
+      `This computer's time zone, ${computersZoneWords()}, is not one --tz takes: name the zone with --tz, or with config.json's timeZone, such as America/Chicago, or UTC.`,
     );
   }
-  return timeWindow({ from: argv.from, to: argv.to, zone });
+  return timeWindow({ from: argv.from, to: argv.to, zone: argv.tz });
 }
 
 /**

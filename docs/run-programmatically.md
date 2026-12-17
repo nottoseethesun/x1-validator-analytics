@@ -39,9 +39,11 @@ ends in `.mjs`, and run it with `node`, version 24 or later.
 A run can read the rewards of a window of time, such as a tax year, from
 two dates on the clock of a time zone, as the script's `--from`, `--to`
 and `--tz` give them ([The Window](architecture.md#the-window)).
-`canonicalTimeZone` takes a zone's name in any letter case and gives it
-as Node lists it, or null for a name the script refuses, such as the
-abbreviation `EST`; `computerTimeZone` gives the name Node reads for this
+`canonicalTimeZone`, crypto-price-fetchers' reader of a zone's name,
+which `settings/time-zone` gives too, takes a zone's name in any letter
+case, a space before or after it dropped, and gives it as Node lists it,
+or null for a name the script refuses, such as the abbreviation `EST`
+([The Zone](architecture.md#the-zone)); `computerTimeZone` gives the name Node reads for this
 computer's zone, which `canonicalTimeZone` may refuse. `timeWindow` takes
 each end in a form `--from` and `--to` take, or leaves it out, and the
 zone as `canonicalTimeZone` gives it. It gives the window's first and

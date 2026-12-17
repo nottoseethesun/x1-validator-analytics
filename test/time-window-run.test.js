@@ -275,8 +275,8 @@ describe("fetch-total-validator-earnings.js, a window of days in a time zone", (
     );
   });
 
-  it("reads them on the clock of config.json's timeZone, named in any case, over this computer's", async () => {
-    const run = await runDays({ config: { timeZone: "asia/tokyo" } });
+  it("reads them on the clock of config.json's timeZone, named in any case, a space around it dropped, over this computer's", async () => {
+    const run = await runDays({ config: { timeZone: " asia/tokyo " } });
     assert.equal(run.code, 0, run.stderr);
     assert.deepEqual(epochsOf(run), [493, 494, 495]);
     assert.equal(
