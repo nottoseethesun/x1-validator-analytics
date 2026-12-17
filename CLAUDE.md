@@ -60,19 +60,22 @@ folder `XDG_CONFIG_HOME` names, worked out at use
 (`settings/own-folder.js`); while a clone's top still holds either file,
 each program that reads it stops, but for a help
 ([Files Left in a Clone](docs/architecture.md#files-left-in-a-clone)).
-The script writes its reports in the `output/` of the folder it runs in: its CSV files
-in `output/csv/` and, with `--json`, its JSON in `output/json/`. Git keeps
-each folder by its `.gitkeep`, an empty file, and ignores everything else
-in it, as the format check and the secret scan do, since the reports hold
-the owner's data and the repo is public. Git also ignores every CSV file,
+The script writes its reports to the file its `--output`, which it
+requires, names, and beside it, each named from it
+(`reports/report-files.js`); no setting names a report, so a run writes
+only where the user chose. The examples, run in a clone's top folder,
+write in its `output/`, which git keeps by its `.gitkeep`, an empty
+file, and ignores everything else in, at any depth, as the format check
+and the secret scan do, since the reports hold the owner's data and the
+repo is public. Git also ignores every CSV file,
 wherever it is in the repo, since one may hold the owner's data
 ([Files on Disk](docs/engineering.md#files-on-disk)). A run checks, before it asks
-the chain anything, `--output` with crypto-price-fetchers'
+the chain anything, `--output`, as commander parses it, and each file it
+writes beside it, with crypto-price-fetchers'
 `fileToWriteArgument` (`crypto-price-fetchers/lib/file-to-write`): no
 folder, link that leads nowhere or file that cannot be written over, in a
-folder that exists and takes a new file; and that the folder
-of each other file it will write exists and takes a new file, with its
-`newFileRefusal` (`crypto-price-fetchers/lib/new-file`). A test
+folder that exists and takes a new file; and, with `--json`, refuses an
+`--output` that ends in `.json`, the name of the JSON file. A test
 runs the script in a temp folder of its own, so it never writes in the
 repo's `output/`.
 
@@ -202,7 +205,9 @@ time zone named in full (crypto-price-fetchers' `KINDS.timeZone`, read by its
 `canonicalTimeZone`, `crypto-price-fetchers/lib/time-zone`), a date and time or a day
 (`settings/time-window.js`), an
 http or https url, a whole number above 0, or text that is not empty, so a
-typed value and a value in the file meet one rule. Each entry point calls
+typed value and a value in the file meet one rule; a file to write, which
+no setting names, is read by crypto-price-fetchers' `fileToWriteArgument`.
+Each entry point calls
 crypto-price-fetchers' `endQuietlyWhenOutputCloses`
 (`crypto-price-fetchers/lib/closed-output`) before it starts, so a command
 line whose output is piped into a program that stops reading, such as

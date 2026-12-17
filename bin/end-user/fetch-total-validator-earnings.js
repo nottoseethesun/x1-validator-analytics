@@ -35,12 +35,15 @@
  *   once the hour is over prices it.
  * - Main CSV includes "Cumulative XNT" and "Cumulative USD" running totals.
  * - Progress bar shown in quiet mode for long runs.
- * - Generates separate analytics CSV (output/csv/xnt_rewards_analytics.csv).
- * - Optional JSON export (output/json/xnt_rewards.json) includes metadata, summary, and full rewards array.
- * - Every file goes in output/csv/ or output/json/ of the folder the script runs in, the repo's
- *   top, where git keeps nothing but the folders; the run checks that each folder it will write
- *   in exists and takes a new file, and that --output is no folder, before it asks the chain
- *   anything.
+ * - --output, which is required, names the main CSV file, a path read from the folder the script
+ *   runs in; the summary goes beside it, named from it (reports/report-files.js): for
+ *   rewards.csv, rewards-analytics.csv.
+ * - Optional JSON export, beside it too: rewards.json, with metadata, summary, and the full
+ *   rewards array, and rewards-analytics.json, the summary.
+ * - Before it asks the chain anything, the run checks that the folder of --output exists and
+ *   takes a new file, and that neither --output nor a file it writes beside it is a folder, a
+ *   link that leads nowhere or a file that cannot be written over; with --json, an --output
+ *   that ends in .json, the name of the JSON file, is refused.
  * - CSV files include UTF-8 BOM for correct opening in LibreOffice/Excel.
  * - A failed query in epochs 0 to 15 is expected: X1's chain was rolled back early in its life, and its
  *   endpoint cannot give the rewards of some of those epochs, epoch 15 among them.
@@ -58,7 +61,6 @@
  * - Requires Node 24 or later, as the repo's package.json says.
  */
 
-import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { Connection, PublicKey } from "@solana/web3.js";
@@ -76,7 +78,6 @@ import {
   platformTimeZone,
 } from "crypto-price-fetchers/lib/time-zone";
 import { fileToWriteArgument } from "crypto-price-fetchers/lib/file-to-write";
-import { newFileRefusal } from "crypto-price-fetchers/lib/new-file";
 import { leftInCloneStop } from "crypto-price-fetchers/util/migration/files-left-in-clone";
 import moment from "moment";
 import {
@@ -92,16 +93,9 @@ import {
   timeWindow,
   windowWords,
 } from "../../settings/time-window.js";
-import {
-  ANALYTICS_CSV,
-  writeMainCsv,
-  writeAnalyticsCsv,
-} from "../../reports/csvWriter.js";
-import {
-  ANALYTICS_JSON,
-  FULL_JSON,
-  writeJsonExport,
-} from "../../reports/jsonWriter.js";
+import { writeMainCsv, writeAnalyticsCsv } from "../../reports/csvWriter.js";
+import { writeJsonExport } from "../../reports/jsonWriter.js";
+import { reportFiles } from "../../reports/report-files.js";
 import { formatXnt } from "../../rewards/xnt-amount.js";
 import { geckoTerminalSource, priceTimes } from "../../rewards/xnt-price.js";
 import { rewardRows } from "../../rewards/rewards.js";
@@ -165,8 +159,17 @@ const LEFT_IN_CLONE = Object.freeze(["config.json"]);
 
 /** What the help says after the options: where the defaults come from, the window, examples, exit codes. */
 const HELP_AFTER = `
-The defaults of --rpc-url, --liquidity-pool-address, --output, --verbose,
---epochs and --tz come from the settings: the shipped defaults in
+The reports: --output names the main CSV file, a path read from the
+folder the command runs in, in a folder that exists. The summary goes
+beside it, named from it: for --output rewards-2026.csv,
+rewards-2026-analytics.csv, and, with --json, rewards-2026.json and
+rewards-2026-analytics.json too. A file already there is written over.
+The examples run in the repo's top folder, and write in its output/
+folder, where git keeps nothing but the folder, since the reports hold
+your own data and the repo is public.
+
+The defaults of --rpc-url, --liquidity-pool-address, --verbose, --epochs
+and --tz come from the settings: the shipped defaults in
 config-example.json, at the repo's top, with your config.json laid over
 them, in ~/.config/x1-validator-analytics/, or in
 x1-validator-analytics/ in the folder XDG_CONFIG_HOME names; --no-verbose
@@ -191,21 +194,23 @@ starts the window at the first and ends it at the second.
 
 Examples:
   Every reward of a vote account, from its first epoch to the last one
-  completed, written to the CSV file config.json names:
-    $ node bin/end-user/fetch-total-validator-earnings.js --vote-pubkey <vote-account>
+  completed, written to output/rewards.csv, with the summary in
+  output/rewards-analytics.csv:
+    $ node bin/end-user/fetch-total-validator-earnings.js --vote-pubkey <vote-account> --output output/rewards.csv
   The rewards of the tax year 2026, from 2026-01-01 00:00:00 to
   2026-12-31 23:59:59 on this computer's clock:
-    $ node bin/end-user/fetch-total-validator-earnings.js --vote-pubkey <vote-account> --from 2026-01-01 --to 2026-12-31
+    $ node bin/end-user/fetch-total-validator-earnings.js --vote-pubkey <vote-account> --output output/rewards-2026.csv --from 2026-01-01 --to 2026-12-31
   The same year on New York's clock, wherever the computer is:
-    $ node bin/end-user/fetch-total-validator-earnings.js --vote-pubkey <vote-account> --from 2026-01-01 --to 2026-12-31 --tz America/New_York
+    $ node bin/end-user/fetch-total-validator-earnings.js --vote-pubkey <vote-account> --output output/rewards-2026.csv --from 2026-01-01 --to 2026-12-31 --tz America/New_York
   From one date and time to another, each in quotes, in 24-hour time:
-    $ node bin/end-user/fetch-total-validator-earnings.js --vote-pubkey <vote-account> --from "2026-10-01 09:30:00" --to "2026-12-31 23:59:59"
+    $ node bin/end-user/fetch-total-validator-earnings.js --vote-pubkey <vote-account> --output output/rewards-q4.csv --from "2026-10-01 09:30:00" --to "2026-12-31 23:59:59"
   The last 20 epochs only, with each step logged:
-    $ node bin/end-user/fetch-total-validator-earnings.js --vote-pubkey <vote-account> --epochs 20 --verbose
-  Every reward, with the JSON files too, in output/json/:
-    $ node bin/end-user/fetch-total-validator-earnings.js --vote-pubkey <vote-account> --json
+    $ node bin/end-user/fetch-total-validator-earnings.js --vote-pubkey <vote-account> --output output/last-20-epochs.csv --epochs 20 --verbose
+  Every reward, with the JSON files too, output/rewards.json and
+  output/rewards-analytics.json:
+    $ node bin/end-user/fetch-total-validator-earnings.js --vote-pubkey <vote-account> --output output/rewards.csv --json
   The same first run, through npm:
-    $ npm start -- --vote-pubkey <vote-account>
+    $ npm start -- --vote-pubkey <vote-account> --output output/rewards.csv
 
 Exit codes:
   0  the CSV files were written, or the account had no rewards in the
@@ -217,10 +222,10 @@ Exit codes:
      takes and neither --tz nor config.json names one, an argument no
      option takes was given, such as a time typed after its date without
      quotes, a settings file was refused, the clone's top folder holds a
-     config.json, the folder of --output,
-     output/csv/, or, with --json, output/json/ does not exist or takes
-     no new file, --output is a folder, a link that leads nowhere or a
-     file that cannot be written over, the vote account was not found,
+     config.json, the folder of --output does not exist or takes no new
+     file, --output or a file the run writes beside it is a folder, a
+     link that leads nowhere or a file that cannot be written over,
+     --output ends in .json with --json, the vote account was not found,
      another request to the chain failed, the chain gave no block time
      for a reward or for the end of an epoch, the chain could not tell
      which slots were final by an end of the window, or when a reward's
@@ -231,13 +236,15 @@ Exit codes:
  * The parsers of the options that take a value, made from the kinds of
  * value `config.json`'s schema gives the same settings (`settings/configLoader.js`),
  * with crypto-price-fetchers' `kindParser`, so a typed value and the same
- * value in the file meet one rule. A refusal names the option.
+ * value in the file meet one rule, and `--output`'s, the file to write,
+ * which no setting gives: crypto-price-fetchers' `fileToWriteArgument`.
+ * A refusal names the option.
  */
 const PARSE = Object.freeze({
   publicKey: kindParser(PUBLIC_KEY, (text) => text, PUBLIC_KEY_FORMATS),
   url: kindParser(KINDS.url),
   epochs: kindParser(KINDS.wholeAbove0, asWholeNumber),
-  output: kindParser(KINDS.text),
+  output: fileToWriteArgument,
   clockTime: kindParser(CLOCK_TIME, (text) => text, CLOCK_TIME_FORMATS),
   timeZone: kindParser(
     KINDS.timeZone,
@@ -315,8 +322,7 @@ function parseArguments(config, argv = process.argv) {
     .name("fetch-total-validator-earnings")
     .description(
       "Reads every inflation reward an X1 vote account received, prices each in USD at its own time, " +
-        "and writes them to a CSV file with running totals, and a summary to " +
-        `${ANALYTICS_CSV}, in the folder it runs in.`,
+        "and writes them to the CSV file --output names, with running totals, and a summary beside it.",
     )
     // refuseStrayArguments, after the parse, refuses such an argument
     .allowExcessArguments()
@@ -324,6 +330,11 @@ function parseArguments(config, argv = process.argv) {
       "--vote-pubkey <pubkey>",
       "the vote account's public key (required)",
       PARSE.publicKey,
+    )
+    .requiredOption(
+      "-o, --output <file>",
+      "the main CSV file to write (required), in a folder that exists; the summary, and the JSON files, go beside it",
+      PARSE.output,
     )
     .option(
       "--rpc-url <url>",
@@ -336,12 +347,6 @@ function parseArguments(config, argv = process.argv) {
       "the pool whose hourly candles on GeckoTerminal price XNT: one that pairs XNT with the USD stablecoin config.json's usdStablecoinAddress names",
       PARSE.publicKey,
       config.liquidityPoolAddress,
-    )
-    .option(
-      "-o, --output <file>",
-      "the main CSV file to write",
-      PARSE.output,
-      config.outputFile,
     )
     .option("-v, --verbose", "log each step", config.verbose)
     .option("--no-verbose", "log no step, whatever config.json sets")
@@ -370,7 +375,7 @@ function parseArguments(config, argv = process.argv) {
     .addOption(timeZoneOption(config))
     .option(
       "--json",
-      `also write all of it as JSON, to ${FULL_JSON}, and the summary to ${ANALYTICS_JSON}, in the folder it runs in`,
+      "also write all of it as JSON, and the summary, beside --output: for rewards.csv, rewards.json and rewards-analytics.json",
       false,
     )
     .addHelpText("after", HELP_AFTER)
@@ -533,49 +538,40 @@ function printSummary(summary) {
 }
 
 /**
- * Whether a folder exists.
- *
- * @param {string} folder - The folder
- * @returns {boolean} Whether it does
- */
-function folderExists(folder) {
-  return fs.existsSync(folder) && fs.statSync(folder).isDirectory();
-}
-
-/**
- * Why the run cannot write one of its files, before it asks the chain
- * anything: an --output refused by crypto-price-fetchers'
- * `fileToWriteArgument`, as empty, in a folder that does not exist or
- * takes no new file, or, where something is at its path already, a
- * folder, a link that leads nowhere or a file that cannot be written
- * over, then the first folder of another file it
- * will write that does not exist or takes no new file, output/csv/'s, for
- * the summary, then, with --json, output/json/'s. crypto-price-fetchers'
- * `newFileRefusal` tells whether a folder takes a new file, by making one
- * there and removing it. --output is checked here, not as commander
- * parses it, since its value may come from config.json.
+ * Why the run cannot write a file beside --output, before it asks the
+ * chain anything. --output itself is checked as commander parses it, by
+ * crypto-price-fetchers' `fileToWriteArgument`: its folder exists and
+ * takes a new file, and what is already at its path is no folder, link
+ * that leads nowhere or file that cannot be written over. Each file the
+ * run writes beside it (`reportFiles`), the summary, then, with --json,
+ * the JSON files, is in that folder, and is checked the same way. With
+ * --json, an --output that ends in .json, in any letter case, is refused,
+ * since the full JSON would be written over it, or, where a file's name
+ * is read in any letter case, as on macOS, be the same file.
  *
  * @param {{output: string, json: boolean}} argv - The options
- * @returns {?string} The message, or null when --output is no folder and
- *   every folder exists and takes a new file
+ * @returns {?string} The message, or null when the run can write every
+ *   file beside --output
  */
-function unwritableOutput(argv) {
-  try {
-    fileToWriteArgument(argv.output);
-  } catch (error) {
-    return `option '-o, --output <file>' argument '${argv.output}' is invalid. ${error.message}`;
-  }
-  const kept = [
-    [ANALYTICS_CSV, "the summary"],
-    ...(argv.json ? [[FULL_JSON, "--json's files"]] : []),
+function unwritableReports(argv) {
+  const files = reportFiles(argv.output);
+  if (argv.json && path.extname(argv.output).toLowerCase() === ".json")
+    return `option '-o, --output <file>' argument '${argv.output}' is invalid. With --json, the run writes all of it as JSON to ${files.fullJson}, so --output must not end in .json.`;
+  const beside = [
+    [files.analyticsCsv, "the summary"],
+    ...(argv.json
+      ? [
+          [files.fullJson, "all of it as JSON"],
+          [files.analyticsJson, "the summary as JSON"],
+        ]
+      : []),
   ];
-  for (const [file, what] of kept) {
-    const folder = path.dirname(path.resolve(file));
-    if (!folderExists(folder))
-      return `The run writes ${what} to ${file}, in the folder it runs in, and its folder, ${folder}, does not exist: run it in the repo's top folder, which keeps output/csv/ and output/json/.`;
-    const refusal = newFileRefusal(folder);
-    if (refusal !== null)
-      return `The run writes ${what} to ${file}, in the folder it runs in, and its folder, ${folder}, takes no new file (${refusal}).`;
+  for (const [file, what] of beside) {
+    try {
+      fileToWriteArgument(file);
+    } catch (error) {
+      return `The run writes ${what} to ${file}, beside --output. ${error.message}`;
+    }
   }
   return null;
 }
@@ -596,7 +592,7 @@ async function main() {
   const argv = parseArguments(config);
   if (refused !== null) throw refused;
   const window = runWindow(argv);
-  const unwritable = unwritableOutput(argv);
+  const unwritable = unwritableReports(argv);
   if (unwritable !== null) throw new Error(unwritable);
   // endQuietlyWhenOutputCloses ends a run whose output's reader stops
   // reading, as head does, with the exit code set so far: 1 until the
@@ -664,8 +660,8 @@ async function main() {
 
 /**
  * Writes the reports, and prints where: the rows to the CSV file
- * `--output` names, the summary to the analytics CSV, and, with `--json`,
- * both as JSON.
+ * `--output` names, the summary to the analytics CSV beside it, and, with
+ * `--json`, both as JSON beside it too (`reportFiles`).
  *
  * @param {Array<Object>} rows - The report's rows (`rewardRows`), oldest first
  * @param {Object} summary - The run's summary (`summarizeRewards`)
@@ -673,19 +669,20 @@ async function main() {
  * @param {{output: string, json: boolean}} argv - The parsed options
  */
 function writeReports(rows, summary, chain, argv) {
+  const files = reportFiles(argv.output);
   writeMainCsv(rows, argv.output);
   console.log(
     `Main CSV written to: ${argv.output} (${rows.length} reward entries)`,
   );
-  writeAnalyticsCsv(summary, ANALYTICS_CSV);
-  console.log(`Analytics summary CSV written to: ${ANALYTICS_CSV}`);
+  writeAnalyticsCsv(summary, files.analyticsCsv);
+  console.log(`Analytics summary CSV written to: ${files.analyticsCsv}`);
   if (!argv.json) return;
   writeJsonExport(rows, summary, chain, {
-    fullPath: FULL_JSON,
-    analyticsPath: ANALYTICS_JSON,
+    fullPath: files.fullJson,
+    analyticsPath: files.analyticsJson,
   });
-  console.log(`Full JSON export written to: ${FULL_JSON}`);
-  console.log(`Analytics JSON export written to: ${ANALYTICS_JSON}`);
+  console.log(`Full JSON export written to: ${files.fullJson}`);
+  console.log(`Analytics JSON export written to: ${files.analyticsJson}`);
 }
 
 endQuietlyWhenOutputCloses();

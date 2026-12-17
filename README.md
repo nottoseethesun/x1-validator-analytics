@@ -242,19 +242,20 @@ account's public key.
 ### fetch-total-validator-earnings.js
 
 ```bash
-node bin/end-user/fetch-total-validator-earnings.js --vote-pubkey <vote-account>
+node bin/end-user/fetch-total-validator-earnings.js --vote-pubkey <vote-account> --output output/rewards.csv
 ```
 
 This writes every reward of a vote account, from its first epoch to the
-last one completed. `bin/end-user/fetch-total-validator-earnings.js` needs only the vote account's
-public key. It writes the rewards to
-`output/csv/xnt_rewards_with_prices.csv`, unless `--output` or
-`config.json` names another file, and the summary to
-`output/csv/xnt_rewards_analytics.csv`, always by that name, in the folder
-it runs in, the repo's top. The files hold your own data, and the repo is
-public, so git keeps nothing in `output/` but its folders, and a run in a
-folder without them stops before it asks the chain anything.
-`npm start -- <options>` runs the same command line.
+last one completed. `bin/end-user/fetch-total-validator-earnings.js` needs the vote account's
+public key and `--output`, the file it writes the rewards to, a path
+read from the folder it runs in, in a folder that exists. It writes the
+summary beside that file, named from it, its name with `-analytics`
+added: `output/rewards-analytics.csv` here. A file already there is
+written over. The files hold your own data, and the repo is public, so
+the examples write in `output/`, at the repo's top, where git keeps
+nothing but the folder. The run checks that it can write each file
+before it asks the chain anything. `npm start -- <options>` runs the
+same command line.
 
 #### Usage of fetch-total-validator-earnings.js
 
@@ -262,7 +263,7 @@ The rewards of the tax year 2026, every one whose block became final
 from 2026-01-01 00:00:00 to 2026-12-31 23:59:59 on this computer's clock:
 
 ```bash
-node bin/end-user/fetch-total-validator-earnings.js --vote-pubkey <vote-account> --from 2026-01-01 --to 2026-12-31
+node bin/end-user/fetch-total-validator-earnings.js --vote-pubkey <vote-account> --output output/rewards-2026.csv --from 2026-01-01 --to 2026-12-31
 ```
 
 `--from` and `--to` each take a day, `YYYY-MM-DD`, or a date and time,
@@ -272,7 +273,7 @@ last with `--to`, so the command above covers the whole year. A date with
 its time holds a space, so it goes in quotes:
 
 ```bash
-node bin/end-user/fetch-total-validator-earnings.js --vote-pubkey <vote-account> --from "2026-10-01 09:30:00" --to "2026-12-31 23:59:59"
+node bin/end-user/fetch-total-validator-earnings.js --vote-pubkey <vote-account> --output output/rewards-q4.csv --from "2026-10-01 09:30:00" --to "2026-12-31 23:59:59"
 ```
 
 Either may be left out: the window then reaches back to the first epoch,
@@ -285,7 +286,7 @@ since one abbreviation can stand for several zones. The year 2026 on New
 York's clock, wherever the computer is:
 
 ```bash
-node bin/end-user/fetch-total-validator-earnings.js --vote-pubkey <vote-account> --from 2026-01-01 --to 2026-12-31 --tz America/New_York
+node bin/end-user/fetch-total-validator-earnings.js --vote-pubkey <vote-account> --output output/rewards-2026.csv --from 2026-01-01 --to 2026-12-31 --tz America/New_York
 ```
 
 A reward falls in the window by when the block that paid it became
@@ -311,15 +312,16 @@ on the days it springs forward and falls back.
 The last 20 epochs only, with each step logged:
 
 ```bash
-node bin/end-user/fetch-total-validator-earnings.js --vote-pubkey <vote-account> --epochs 20 --verbose
+node bin/end-user/fetch-total-validator-earnings.js --vote-pubkey <vote-account> --output output/last-20-epochs.csv --epochs 20 --verbose
 ```
 
-Every reward, with JSON files too: all of it in
-`output/json/xnt_rewards.json`, and the summary in
-`output/json/xnt_rewards_analytics.json`:
+Every reward, with JSON files too, beside `--output`: all of it in
+`output/rewards.json`, and the summary in
+`output/rewards-analytics.json`. With `--json`, an `--output` that ends
+in `.json` is refused, since the JSON would go to that file:
 
 ```bash
-node bin/end-user/fetch-total-validator-earnings.js --vote-pubkey <vote-account> --json
+node bin/end-user/fetch-total-validator-earnings.js --vote-pubkey <vote-account> --output output/rewards.csv --json
 ```
 
 ### manage-api-keys.js
@@ -418,7 +420,6 @@ issues it, as on Solana.
 | `usdStablecoinAddress` | the mint of the USD stablecoin on the pool's other side | USDC.X, `B69chRzqzDCmdB5WYB8NRu5Yv5ZA95ABiZcdzCgGm9Tq` | — |
 | `geckoTerminalApiUrl` | GeckoTerminal's api address | `https://api.geckoterminal.com/api/v2` | — |
 | `geckoTerminalNetwork` | GeckoTerminal's name for X1 | `x1-network` | — |
-| `outputFile` | the main CSV file to write, a path from the folder the script runs in | `output/csv/xnt_rewards_with_prices.csv` | `--output` |
 | `verbose` | whether to log each step | `false` | `--verbose`, or `--no-verbose` to turn it off |
 | `epochs` | how many epochs to read, back from the last one completed; every epoch when `null`; not with `--from` or `--to` | `null` | `--epochs` |
 | `timeZone` | the time zone on whose clock `--from` and `--to` are read, named in full, such as `America/Chicago`, or `UTC`; this computer's own when `null` | `null` | `--tz` |

@@ -62,10 +62,13 @@ describe("the repo's tracked files", () => {
 });
 
 describe("the owner's files in output/", () => {
-  it("git ignores a file written directly in output/, as it does one in output/csv/", () => {
-    assert.equal(ignored("output/csv/x.csv"), true);
+  it("git ignores every file written in output/, at any depth, a JSON report among them, and keeps its .gitkeep", () => {
     assert.equal(ignored("output/rewards.csv"), true);
-    assert.equal(ignored("output/csv/.gitkeep"), false);
+    assert.equal(ignored("output/rewards.json"), true);
+    assert.equal(ignored("output/rewards-analytics.json"), true);
+    assert.equal(ignored("output/csv/x.csv"), true);
+    assert.equal(ignored("output/json/x.json"), true);
+    assert.equal(ignored("output/.gitkeep"), false);
   });
 });
 

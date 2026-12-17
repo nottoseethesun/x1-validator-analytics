@@ -4,17 +4,26 @@
  * when its --json flag is set. Also exports a separate analytics JSON
  * mirroring the analytics CSV. A reward with no XNT price has a price and
  * value of null. The writer writes only the files its caller names, and
- * prints nothing; the script writes both in `output/json/` of the folder
- * it runs in, which git ignores but for its `.gitkeep`, and prints where.
+ * prints nothing; the script writes both beside the file its `--output`
+ * names (`reports/report-files.js`), and prints where.
  */
 
 import fs from "fs";
 import { analyticsMetrics } from "./summary.js";
 
-/** The full data JSON the script writes, a path from the folder it runs in. */
+/**
+ * The path, from the folder it ran in, that the script wrote the full
+ * data JSON to in version 1.0.0, which exported it. It is kept, as it
+ * was, so that a program of one's own that imports it works as before;
+ * the script now writes the JSON beside the file its `--output` names
+ * (`reports/report-files.js`).
+ */
 export const FULL_JSON = "output/json/xnt_rewards.json";
 
-/** The analytics JSON the script writes, a path from the folder it runs in. */
+/**
+ * The path, from the folder it ran in, that the script wrote the
+ * analytics JSON to in version 1.0.0, kept as `FULL_JSON` is.
+ */
 export const ANALYTICS_JSON = "output/json/xnt_rewards_analytics.json";
 
 /**

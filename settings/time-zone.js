@@ -21,6 +21,10 @@
  * Time), and a fixed offset cannot follow daylight saving time.
  * `computerTimeZone` gives the name Node reads for this computer's zone,
  * as it reads it, which the script names when it cannot take that zone.
+ * `TIME_ZONE` and `TIME_ZONE_OR_COMPUTERS` are the kinds of value of
+ * `--tz` and of `timeZone`, for a JSON Schema, and `TIME_ZONE_FORMATS`
+ * their format, `time-zone`, for the checker that reads it, each as
+ * version 1.0.0 exported it.
  *
  * How: Node's `Intl.DateTimeFormat` gives the date and time a zone's clock
  * shows at a moment, by the offset from UTC the zone had then, so daylight
@@ -35,7 +39,33 @@
  * 1970, as the chain writes a block's time.
  */
 
+import { FORMATS, KINDS } from "crypto-price-fetchers/lib/settings-schema";
+
 export { canonicalTimeZone } from "crypto-price-fetchers/lib/time-zone";
+
+/**
+ * The kind of value of `--tz`, for a JSON Schema, with the words a
+ * refusal uses: crypto-price-fetchers' `KINDS.timeZone`, whose format,
+ * `time-zone`, takes what `canonicalTimeZone` takes.
+ */
+export const TIME_ZONE = KINDS.timeZone;
+
+/** The kind of value of config.json's `timeZone`: a zone, as `TIME_ZONE` takes it, or null for this computer's own. */
+export const TIME_ZONE_OR_COMPUTERS = Object.freeze({
+  ...KINDS.timeZone,
+  type: ["string", "null"],
+  description: `${KINDS.timeZone.description}, or null for this computer's own`,
+});
+
+/**
+ * The format `time-zone`, which tells whether a text names a zone
+ * `canonicalTimeZone` takes, for a checker of JSON Schemas such as Ajv:
+ * crypto-price-fetchers' own, which its reader of settings files checks
+ * with every schema.
+ */
+export const TIME_ZONE_FORMATS = Object.freeze({
+  "time-zone": FORMATS["time-zone"],
+});
 
 /** How far from a date and time the moments that show it are looked for, in hours: past the widest offsets from UTC. */
 const SEARCH_HOURS = 15;

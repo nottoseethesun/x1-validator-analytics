@@ -11,6 +11,9 @@ import, as its `files` lists them, and the files npm puts in every
 package, `package.json`, `README.md` and `LICENSE`.
 `test/package-files.test.js` holds the package to that list: it fails
 when a module an export needs is left out, or another file is put in.
+It also fails when a module the `exports` name no longer gives a name it
+gave in version 1.0.0, the first published, which only a new major
+version may drop (step 1 of [A Release](#a-release)).
 The tools and terms this doc names without introducing them are in
 [`docs/glossary.md`](glossary.md).
 

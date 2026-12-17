@@ -1,12 +1,14 @@
 /**
  * Tests of how a run of bin/end-user/fetch-total-validator-earnings.js, the real
- * script, run in a child process against stand-ins, ends and shows its
- * progress: a run whose output's reader stops reading, an --output whose
- * folder does not exist or takes no new file, or that is a folder, a link
- * that leads nowhere or a file that cannot be written over, a run
- * in a folder without output/csv/ or, with --json, output/json/, or whose
- * output/csv/ takes no new file, the progress bar's count, and
- * --no-verbose turning off the verbose config.json sets.
+ * script, run in a child process against stand-ins, ends, writes its
+ * reports and shows its progress: a run whose output's reader stops
+ * reading; a run with no --output; the files it writes beside --output,
+ * named from it; an --output whose folder does not exist or takes no new
+ * file, or that is a folder, a link that leads nowhere or a file that
+ * cannot be written over; a file beside --output that is a folder or a
+ * link that leads nowhere; an --output that ends in .json with --json;
+ * the progress bar's count; and --no-verbose turning off the verbose
+ * config.json sets.
  * @module test/run-output.test
  */
 
@@ -17,6 +19,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { ownSettingsIn } from "./helpers/own-settings.js";
 import {
   NOW_SECONDS,
   flatCandles,
@@ -72,78 +75,174 @@ describe("fetch-total-validator-earnings.js, how a run ends", () => {
       path.join(os.tmpdir(), "x1-validator-analytics-test-"),
     );
     try {
-      fs.writeFileSync(
-        path.join(dir, "config.json"),
+      const own = ownSettingsIn(
+        path.join(dir, "config-home"),
         JSON.stringify({ geckoTerminalApiUrl: gecko.url }),
       );
-      fs.mkdirSync(path.join(dir, "output", "csv"), { recursive: true });
       const code = await new Promise((resolve, reject) => {
         const child = spawn(
           process.execPath,
-          [SCRIPT, "--rpc-url", x1.url, "--vote-pubkey", VOTE_PUBKEY],
-          { cwd: dir, stdio: ["ignore", "pipe", "ignore"] },
+          [
+            SCRIPT,
+            "--rpc-url",
+            x1.url,
+            "--vote-pubkey",
+            VOTE_PUBKEY,
+            "--output",
+            "rewards.csv",
+          ],
+          {
+            cwd: dir,
+            env: { ...process.env, ...own },
+            stdio: ["ignore", "pipe", "ignore"],
+          },
         );
         // The reader takes the first line and stops, as head -1 does
         child.stdout.once("data", () => child.stdout.destroy());
         child.on("error", reject);
         child.on("exit", (exitCode) => resolve(exitCode));
       });
-      assert.equal(
-        fs.existsSync(
-          path.join(dir, "output", "csv", "xnt_rewards_with_prices.csv"),
-        ),
-        false,
-      );
+      assert.equal(fs.existsSync(path.join(dir, "rewards.csv")), false);
       assert.equal(code, 1);
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }
   });
 
-  it("refuses an --output in a folder that does not exist before it asks the chain anything", async () => {
+  it("requires --output, naming it, before it asks the chain anything", async () => {
     const asksBefore = x1.chain.requests;
     const run = await runScript({
       rpcUrl: x1.url,
       geckoTerminalUrl: gecko.url,
-      args: ["--output", path.join(os.tmpdir(), "no-such-folder-x1", "r.csv")],
+      output: null,
     });
     assert.equal(run.code, 1);
     assert.ok(
       run.stderr.includes(
-        `option '-o, --output <file>' argument '${path.join(os.tmpdir(), "no-such-folder-x1", "r.csv")}' is invalid. Its folder, ${path.join(os.tmpdir(), "no-such-folder-x1")}, does not exist.`,
+        "error: required option '-o, --output <file>' not specified",
       ),
       run.stderr,
     );
     assert.equal(x1.chain.requests, asksBefore);
   });
 
-  it("refuses a run in a folder without output/csv/, where it writes the summary, before it asks the chain anything", async () => {
+  it("writes the summary beside --output, and, with --json, all of it and the summary as JSON, each named from --output", async () => {
+    const run = await runScript({
+      rpcUrl: x1.url,
+      geckoTerminalUrl: gecko.url,
+      output: "reports/xnt-2026.csv",
+      folders: ["reports"],
+      args: ["--epochs", "3", "--json"],
+    });
+    assert.equal(run.code, 0, run.stderr);
+    for (const line of [
+      "Main CSV written to: reports/xnt-2026.csv (3 reward entries)",
+      "Analytics summary CSV written to: reports/xnt-2026-analytics.csv",
+      "Full JSON export written to: reports/xnt-2026.json",
+      "Analytics JSON export written to: reports/xnt-2026-analytics.json",
+    ])
+      // The progress bar clears its line with \r before the first one
+      assert.ok(run.stdout.split(/[\r\n]/).includes(line), line);
+    assert.equal(run.rows.length, 3);
+    assert.equal(run.json.rewards.length, 3);
+    assert.deepEqual(
+      run.analyticsJson.map((row) => row.Metric),
+      run.analytics.map((row) => row.Metric),
+    );
+  });
+
+  it("refuses an --output that ends in .json, in any letter case, with --json, whose file it would be, before it asks the chain anything, and takes it without --json", async () => {
+    for (const [output, json] of [
+      ["rewards.json", "rewards.json"],
+      ["Rewards.JSON", "Rewards.json"],
+    ]) {
+      const asksBefore = x1.chain.requests;
+      const run = await runScript({
+        rpcUrl: x1.url,
+        geckoTerminalUrl: gecko.url,
+        output,
+        args: ["--json"],
+      });
+      assert.equal(run.code, 1, output);
+      assert.ok(
+        run.stderr.includes(
+          `option '-o, --output <file>' argument '${output}' is invalid. With --json, the run writes all of it as JSON to ${json}, so --output must not end in .json.`,
+        ),
+        run.stderr,
+      );
+      assert.equal(x1.chain.requests, asksBefore, output);
+    }
+    const run = await runScript({
+      rpcUrl: x1.url,
+      geckoTerminalUrl: gecko.url,
+      output: "rewards.json",
+      args: ["--epochs", "1"],
+    });
+    assert.equal(run.code, 0, run.stderr);
+    assert.equal(run.rows.length, 1);
+  });
+
+  it("refuses a run whose file beside --output is a folder, naming the file and what it would hold, before it asks the chain anything", async () => {
+    for (const [file, what, args] of [
+      ["rewards-analytics.csv", "the summary", []],
+      ["rewards.json", "all of it as JSON", ["--json"]],
+      ["rewards-analytics.json", "the summary as JSON", ["--json"]],
+    ]) {
+      const asksBefore = x1.chain.requests;
+      const run = await runScript({
+        rpcUrl: x1.url,
+        geckoTerminalUrl: gecko.url,
+        folders: [file],
+        args,
+      });
+      assert.equal(run.code, 1, file);
+      assert.ok(
+        run.stderr.includes(
+          `Error: The run writes ${what} to ${file}, beside --output. It is a folder, not a file.`,
+        ),
+        run.stderr,
+      );
+      assert.equal(x1.chain.requests, asksBefore, file);
+    }
+  });
+
+  it("refuses a run whose file beside --output is a link that leads nowhere, before it asks the chain anything", async () => {
     const asksBefore = x1.chain.requests;
     const run = await runScript({
       rpcUrl: x1.url,
       geckoTerminalUrl: gecko.url,
-      folders: ["output/json"],
+      links: {
+        "rewards-analytics.csv": path.join(
+          os.tmpdir(),
+          "no-such-folder-x1",
+          "rewards-analytics.csv",
+        ),
+      },
     });
     assert.equal(run.code, 1);
-    assert.match(
+    assert.ok(
+      run.stderr.includes(
+        "Error: The run writes the summary to rewards-analytics.csv, beside --output. It is a link that leads nowhere (ENOENT).",
+      ),
       run.stderr,
-      /writes the summary to output\/csv\/xnt_rewards_analytics\.csv, in the folder it runs in, and its folder, .*, does not exist/,
     );
     assert.equal(x1.chain.requests, asksBefore);
   });
 
-  it("refuses a run with --json in a folder without output/json/ before it asks the chain anything", async () => {
+  it("refuses an --output in a folder that does not exist before it asks the chain anything", async () => {
     const asksBefore = x1.chain.requests;
+    const output = path.join(os.tmpdir(), "no-such-folder-x1", "r.csv");
     const run = await runScript({
       rpcUrl: x1.url,
       geckoTerminalUrl: gecko.url,
-      args: ["--json"],
-      folders: ["output/csv"],
+      output,
     });
     assert.equal(run.code, 1);
-    assert.match(
+    assert.ok(
+      run.stderr.includes(
+        `option '-o, --output <file>' argument '${output}' is invalid. Its folder, ${path.dirname(output)}, does not exist.`,
+      ),
       run.stderr,
-      /writes --json's files to output\/json\/xnt_rewards\.json, in the folder it runs in, and its folder, .*, does not exist/,
     );
     assert.equal(x1.chain.requests, asksBefore);
   });
@@ -178,7 +277,7 @@ describe("fetch-total-validator-earnings.js, how a run ends", () => {
       const run = await runScript({
         rpcUrl: x1.url,
         geckoTerminalUrl: gecko.url,
-        args: ["--output", folder],
+        output: folder,
       });
       assert.equal(run.code, 1);
       assert.ok(
@@ -208,7 +307,7 @@ describe("fetch-total-validator-earnings.js, how a run ends", () => {
         const run = await runScript({
           rpcUrl: x1.url,
           geckoTerminalUrl: gecko.url,
-          args: ["--output", file],
+          output: file,
         });
         assert.equal(run.code, 1);
         assert.ok(
@@ -233,7 +332,7 @@ describe("fetch-total-validator-earnings.js, how a run ends", () => {
       const run = await runScript({
         rpcUrl: x1.url,
         geckoTerminalUrl: gecko.url,
-        args: ["--output", link],
+        output: link,
       });
       assert.equal(run.code, 1);
       assert.ok(
@@ -254,7 +353,7 @@ describe("fetch-total-validator-earnings.js, how a run ends", () => {
       const run = await runScript({
         rpcUrl: x1.url,
         geckoTerminalUrl: gecko.url,
-        args: ["--output", "/proc/x1-validator-analytics-test.csv"],
+        output: "/proc/x1-validator-analytics-test.csv",
       });
       assert.equal(run.code, 1);
       assert.ok(
@@ -262,22 +361,6 @@ describe("fetch-total-validator-earnings.js, how a run ends", () => {
           "option '-o, --output <file>' argument '/proc/x1-validator-analytics-test.csv' is invalid. Its folder, /proc, takes no new file",
         ),
         run.stderr,
-      );
-      assert.equal(x1.chain.requests, asksBefore);
-    });
-
-    it("refuses a run whose output/csv/, where it writes the summary, takes no new file, before it asks the chain anything", async () => {
-      const asksBefore = x1.chain.requests;
-      const run = await runScript({
-        rpcUrl: x1.url,
-        geckoTerminalUrl: gecko.url,
-        folders: ["output/json"],
-        links: { "output/csv": "/proc" },
-      });
-      assert.equal(run.code, 1);
-      assert.match(
-        run.stderr,
-        /writes the summary to output\/csv\/xnt_rewards_analytics\.csv, in the folder it runs in, and its folder, .*, takes no new file/,
       );
       assert.equal(x1.chain.requests, asksBefore);
     });
