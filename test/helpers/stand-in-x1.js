@@ -1,6 +1,6 @@
 /**
  * A stand-in X1 json-rpc endpoint, served on this computer, for tests that
- * run fetch-total-validator-earnings.js without the live chain.
+ * run x1-validator-fetch-total-earnings.js without the live chain.
  * @module test/helpers/stand-in-x1
  *
  * The script reaches X1 only through the endpoint its --rpc-url names, by

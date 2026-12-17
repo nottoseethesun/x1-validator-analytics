@@ -5,7 +5,10 @@ validator's rewards and prices them in USD, with what each does and what to
 type. Most run through npm, the package manager of Node, the program that
 runs JavaScript outside a browser, from the repo's `package.json`, in the
 repo's top folder. The rest run with `node`, or `source`, at a terminal
-([Commands Run Without npm](#commands-run-without-npm)). Four of them
+([Commands Run Without npm](#commands-run-without-npm)). Installed from
+npm ([Install](../README.md#install)), the script and the key manager
+are commands of their own, typed in any folder, which each row that runs
+one names. Four of them
 run tools of crypto-price-fetchers, the owner's repo of code his projects
 share, which this repo installs from npm's registry: `api-keys`, its key
 manager, which saves and lists the api keys; `lint`, its `run-actionlint`
@@ -56,6 +59,10 @@ A command that runs one of the repo's command lines passes `--help` on to
 it, which then lists its options, examples of its common uses and its exit
 codes: `npm start -- --help`.
 
+A command installed from npm takes its flags with no `--`, since npm
+does not run it: in a clone, `npm run api-keys -- check-password`;
+installed, `x1-validator-analytics-api-keys check-password`.
+
 ---
 
 ## Running the Script
@@ -65,7 +72,7 @@ command runs it.
 
 | Command | Flags | Description | Example |
 | ------- | ----- | ----------- | ------- |
-| `start` | `--vote-pubkey` (required), `--output`/`-o` (required), `--rpc-url`, `--liquidity-pool-address`, `--epochs`/`-n`, `--from`, `--to`, `--tz`, `--verbose`/`-v`, `--no-verbose`, `--json`, `--help`/`-h` | Read the vote account's rewards, every one, the last epochs `--epochs` asks for, or those of the window of time `--from` to `--to`, on the clock of `--tz`'s zone, and write the reports: the rows to the file `--output` names, and the summary, and with `--json` the JSON files, beside it. `npm start -- --help` describes each flag, with examples and the exit codes. | `npm start -- --vote-pubkey <vote account> --output output/rewards-2026.csv --from 2026-01-01 --to 2026-12-31` |
+| `start` | `--vote-pubkey` (required), `--output`/`-o` (required), `--rpc-url`, `--liquidity-pool-address`, `--epochs`/`-n`, `--from`, `--to`, `--tz`, `--verbose`/`-v`, `--no-verbose`, `--json`, `--help`/`-h` | Read the vote account's rewards, every one, the last epochs `--epochs` asks for, or those of the window of time `--from` to `--to`, on the clock of `--tz`'s zone, and write the reports: the rows to the file `--output` names, and the summary, and with `--json` the JSON files, beside it. `npm start -- --help` describes each flag, with examples and the exit codes. Installed from npm, the command `x1-validator-fetch-total-earnings`, typed in any folder, takes the same flags, and reads `--output` from that folder. | `npm start -- --vote-pubkey <vote account> --output output/rewards-2026.csv --from 2026-01-01 --to 2026-12-31` · installed: `x1-validator-fetch-total-earnings --vote-pubkey <vote account> --output rewards-2026.csv --from 2026-01-01 --to 2026-12-31` |
 
 ---
 
@@ -76,7 +83,7 @@ should a service that takes one be added.
 
 | Command | Flags | Description | Example |
 | ------- | ----- | ----------- | ------- |
-| `api-keys` | `set <service>`, `check-password`, `--help` | The key manager, crypto-price-fetchers'. Lists each key the user's `config.json` names, in the folder of the user's own files ([Configure](../README.md#configure)), saved or not, never showing a key's characters, and asks for each one not saved. It names none today. | `npm run api-keys` |
+| `api-keys` | `set <service>`, `check-password`, `--help` | The key manager, crypto-price-fetchers'. Lists each key the user's `config.json` names, in the folder of the user's own files ([Configure](../README.md#configure)), saved or not, never showing a key's characters, and asks for each one not saved. It names none today. Installed from npm, the command `x1-validator-analytics-api-keys`, typed in any folder, takes the same commands and flags. | `npm run api-keys` · installed: `x1-validator-analytics-api-keys` |
 
 ---
 
@@ -142,9 +149,9 @@ password script.
 
 | Command | Flags | Description | Example |
 | ------- | ----- | ----------- | ------- |
-| `node bin/end-user/fetch-total-validator-earnings.js` | the flags of `start` above | The script, as `npm start` runs it. `--help` describes each flag, with examples and the exit codes. | `node bin/end-user/fetch-total-validator-earnings.js --vote-pubkey <vote account> --output output/rewards-2026.csv --from "2026-01-01 00:00:00" --to "2026-12-31 23:59:59" --tz America/New_York` |
+| `node bin/end-user/x1-validator-fetch-total-earnings.js` | the flags of `start` above | The script, as `npm start` runs it. `--help` describes each flag, with examples and the exit codes. Installed from npm, the command `x1-validator-fetch-total-earnings`, typed in any folder, takes the same flags. | `node bin/end-user/x1-validator-fetch-total-earnings.js --vote-pubkey <vote account> --output output/rewards-2026.csv --from "2026-01-01 00:00:00" --to "2026-12-31 23:59:59" --tz America/New_York` · installed: `x1-validator-fetch-total-earnings --vote-pubkey <vote account> --output rewards-2026.csv --from "2026-01-01 00:00:00" --to "2026-12-31 23:59:59" --tz America/New_York` |
 | `node bin/migrate-to-config-under-home-dir.js` | `--help`/`-h` | Moves `config.json` and `api-keys.json`, which a clone of an earlier version kept at its top, each to the same path in the folder of the user's own files, `~/.config/x1-validator-analytics/`, printing each move; when either is there already, it moves none, names each, and exits with 1. Each program but a help stops, naming it, while the clone holds either file. | `node bin/migrate-to-config-under-home-dir.js` |
-| `source ./bin/unlock-api-keys.sh` | `--help` | Asks for the key store's password, showing nothing typed, checks that it opens every key saved, and keeps it in `API_KEYS_PASSWORD` for the terminal, so the programs open their keys without asking. Runs in bash or zsh, and returns 0 when it keeps the password, 1 when it keeps none. `--help`, or `-h`, prints its help, asks nothing and returns 0. | `source ./bin/unlock-api-keys.sh` |
+| `source ./bin/unlock-api-keys.sh` | `--help` | Asks for the key store's password, showing nothing typed, checks that it opens every key saved, and keeps it in `API_KEYS_PASSWORD` for the terminal, so the programs open their keys without asking. Runs in bash or zsh, and returns 0 when it keeps the password, 1 when it keeps none. `--help`, or `-h`, prints its help, asks nothing and returns 0. Installed from npm, the package holds it, and a terminal sources it by its path there, in any folder. | `source ./bin/unlock-api-keys.sh` · installed: `source "$(npm root --global)/x1-validator-analytics/bin/unlock-api-keys.sh"` |
 
 ---
 

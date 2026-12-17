@@ -1,5 +1,5 @@
 /**
- * Tests of fetch-total-validator-earnings.js, the real script, run in a
+ * Tests of x1-validator-fetch-total-earnings.js, the real script, run in a
  * child process for a reward in the hour not yet over, against a stand-in
  * X1 endpoint whose present is two hours ahead of the computer's clock, so
  * that its newest reward falls in an hour not over while the script runs,
@@ -19,7 +19,7 @@ import {
   startStandIns,
 } from "./helpers/run-script.js";
 
-describe("fetch-total-validator-earnings.js, a reward in the hour not yet over", () => {
+describe("x1-validator-fetch-total-earnings.js, a reward in the hour not yet over", () => {
   let standIns;
   let run;
 

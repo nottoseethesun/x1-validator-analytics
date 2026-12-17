@@ -1,6 +1,6 @@
 # How the Script Decides Each Reward's Price
 
-The script, `bin/end-user/fetch-total-validator-earnings.js`, lists the
+The script, `bin/end-user/x1-validator-fetch-total-earnings.js`, lists the
 inflation rewards an X1 validator's vote account received, those of
 every epoch unless `--epochs` names how many of the last ones to read,
 or `--from` and `--to` a window of time

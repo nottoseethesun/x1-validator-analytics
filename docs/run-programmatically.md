@@ -6,7 +6,9 @@ the install, then one example program for each use, from the window of
 time a run reads to the reports it writes. Each example imports only
 modules that the package's `exports`, in its `package.json`, names
 ([The Modules](architecture.md#the-modules) lists them). The script
-itself runs from a clone of the repo ([Run](../README.md#run)).
+itself runs from a clone of the repo, or, installed from npm with
+`--global`, as the command `x1-validator-fetch-total-earnings`
+([Run](../README.md#run)).
 
 The README's [Run Programmatically](../README.md#run-programmatically)
 links this doc. The tools and terms it names without introducing them

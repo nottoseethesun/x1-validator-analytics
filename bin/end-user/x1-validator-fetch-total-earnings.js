@@ -1,3 +1,4 @@
+#!/usr/bin/env node
 /**
  * @fileoverview
  * Fetches inflation rewards for a specified vote account on the X1 blockchain (Solana fork)
@@ -7,10 +8,13 @@
  * summary. Optional JSON export available.
  *
  * @usage
- * `node bin/end-user/fetch-total-validator-earnings.js --help` lists every option, with
- * examples of its common uses and its exit codes; the command line is
+ * `x1-validator-fetch-total-earnings --help`, the command the package installs, or
+ * `node bin/end-user/x1-validator-fetch-total-earnings.js --help` in a clone, lists every
+ * option, with examples of its common uses and its exit codes; the command line is
  * declared with commander, the package that parses command lines, in
- * `parseArguments` below.
+ * `parseArguments` below. Installed, it runs in any folder: it finds its own files, such as
+ * config-example.json, from its own path, and reads each path a user gives from the folder it
+ * runs in.
  *
  * @notes
  * - Processes from current-1 back to epoch 0 by default (full history); --epochs reads the
@@ -166,11 +170,16 @@ rewards-2026-analytics.csv, and, with --json, rewards-2026.json and
 rewards-2026-analytics.json too. A file already there is written over.
 The examples run in the repo's top folder, and write in its output/
 folder, where git keeps nothing but the folder, since the reports hold
-your own data and the repo is public.
+your own data and the repo is public. Installed from npm, the command is
+x1-validator-fetch-total-earnings, typed in any folder in place of node
+bin/end-user/x1-validator-fetch-total-earnings.js, and --output is read
+from that folder, as in x1-validator-fetch-total-earnings --vote-pubkey
+<vote-account> --output rewards.csv.
 
 The defaults of --rpc-url, --liquidity-pool-address, --verbose, --epochs
 and --tz come from the settings: the shipped defaults in
-config-example.json, at the repo's top, with your config.json laid over
+config-example.json, beside the code, at the top of the clone or of the
+installed package, with your config.json laid over
 them, in ~/.config/x1-validator-analytics/, or in
 x1-validator-analytics/ in the folder XDG_CONFIG_HOME names; --no-verbose
 turns off a verbose the settings set, and a timeZone of null names this
@@ -196,19 +205,19 @@ Examples:
   Every reward of a vote account, from its first epoch to the last one
   completed, written to output/rewards.csv, with the summary in
   output/rewards-analytics.csv:
-    $ node bin/end-user/fetch-total-validator-earnings.js --vote-pubkey <vote-account> --output output/rewards.csv
+    $ node bin/end-user/x1-validator-fetch-total-earnings.js --vote-pubkey <vote-account> --output output/rewards.csv
   The rewards of the tax year 2026, from 2026-01-01 00:00:00 to
   2026-12-31 23:59:59 on this computer's clock:
-    $ node bin/end-user/fetch-total-validator-earnings.js --vote-pubkey <vote-account> --output output/rewards-2026.csv --from 2026-01-01 --to 2026-12-31
+    $ node bin/end-user/x1-validator-fetch-total-earnings.js --vote-pubkey <vote-account> --output output/rewards-2026.csv --from 2026-01-01 --to 2026-12-31
   The same year on New York's clock, wherever the computer is:
-    $ node bin/end-user/fetch-total-validator-earnings.js --vote-pubkey <vote-account> --output output/rewards-2026.csv --from 2026-01-01 --to 2026-12-31 --tz America/New_York
+    $ node bin/end-user/x1-validator-fetch-total-earnings.js --vote-pubkey <vote-account> --output output/rewards-2026.csv --from 2026-01-01 --to 2026-12-31 --tz America/New_York
   From one date and time to another, each in quotes, in 24-hour time:
-    $ node bin/end-user/fetch-total-validator-earnings.js --vote-pubkey <vote-account> --output output/rewards-q4.csv --from "2026-10-01 09:30:00" --to "2026-12-31 23:59:59"
+    $ node bin/end-user/x1-validator-fetch-total-earnings.js --vote-pubkey <vote-account> --output output/rewards-q4.csv --from "2026-10-01 09:30:00" --to "2026-12-31 23:59:59"
   The last 20 epochs only, with each step logged:
-    $ node bin/end-user/fetch-total-validator-earnings.js --vote-pubkey <vote-account> --output output/last-20-epochs.csv --epochs 20 --verbose
+    $ node bin/end-user/x1-validator-fetch-total-earnings.js --vote-pubkey <vote-account> --output output/last-20-epochs.csv --epochs 20 --verbose
   Every reward, with the JSON files too, output/rewards.json and
   output/rewards-analytics.json:
-    $ node bin/end-user/fetch-total-validator-earnings.js --vote-pubkey <vote-account> --output output/rewards.csv --json
+    $ node bin/end-user/x1-validator-fetch-total-earnings.js --vote-pubkey <vote-account> --output output/rewards.csv --json
   The same first run, through npm:
     $ npm start -- --vote-pubkey <vote-account> --output output/rewards.csv
 
@@ -319,7 +328,7 @@ function timeZoneOption(config) {
  */
 function parseArguments(config, argv = process.argv) {
   const command = new Command()
-    .name("fetch-total-validator-earnings")
+    .name("x1-validator-fetch-total-earnings")
     .description(
       "Reads every inflation reward an X1 vote account received, prices each in USD at its own time, " +
         "and writes them to the CSV file --output names, with running totals, and a summary beside it.",

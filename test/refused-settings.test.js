@@ -1,5 +1,5 @@
 /**
- * Tests of fetch-total-validator-earnings.js, the real script, given an
+ * Tests of x1-validator-fetch-total-earnings.js, the real script, given an
  * option or a config.json it refuses, run in a child process against a
  * stand-in X1 endpoint and a stand-in GeckoTerminal, so they ask nothing
  * outside the computer.
@@ -35,7 +35,7 @@ const COMMITTED_SHIPPED = Object.freeze(
   ),
 );
 
-describe("fetch-total-validator-earnings.js, given a wrong option", () => {
+describe("x1-validator-fetch-total-earnings.js, given a wrong option", () => {
   for (const [args, option] of [
     [["--vote-pubkey", "abc"], "--vote-pubkey <pubkey>"],
     [["--vote-pubkey", "0OIl" + "1".repeat(40)], "--vote-pubkey <pubkey>"],
@@ -57,7 +57,7 @@ describe("fetch-total-validator-earnings.js, given a wrong option", () => {
   }
 });
 
-describe("fetch-total-validator-earnings.js, with a config.json it cannot take", () => {
+describe("x1-validator-fetch-total-earnings.js, with a config.json it cannot take", () => {
   it("refuses requestTimeoutSeconds that is not a whole number of seconds from 1 to 2147483, with exit code 1", async () => {
     // A chain that pays the account every epoch, and no candles
     const standIns = await startStandIns({}, () => ({ candles: [] }));
@@ -195,7 +195,7 @@ describe("fetch-total-validator-earnings.js, with a config.json it cannot take",
   });
 });
 
-describe("fetch-total-validator-earnings.js, an empty --output and --help", () => {
+describe("x1-validator-fetch-total-earnings.js, an empty --output and --help", () => {
   it("refuses an empty --output as it parses, naming the option, before it asks anything", async () => {
     const run = await runScript({
       rpcUrl: "http://127.0.0.1:1",

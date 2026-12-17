@@ -20,6 +20,7 @@ Two companion references sit alongside this one:
 ## Table of Contents
 
 - [The Modules](#the-modules)
+  - [The Commands](#the-commands)
 - [A Run](#a-run)
 - [The Window](#the-window)
   - [The Options](#the-options)
@@ -47,7 +48,7 @@ this repo installs ([crypto-price-fetchers](#crypto-price-fetchers)).
 
 | Module | What it does |
 | ------ | ------------ |
-| `bin/end-user/fetch-total-validator-earnings.js` | The command line, declared with commander, the package that parses a command line and writes its help: reads the settings, asks the chain for each epoch's reward, prices them, and writes the reports. `--help` lists its options, with examples and its exit codes. |
+| `bin/end-user/x1-validator-fetch-total-earnings.js` | The command line, declared with commander, the package that parses a command line and writes its help: reads the settings, asks the chain for each epoch's reward, prices them, and writes the reports. `--help` lists its options, with examples and its exit codes. Installed from npm, it is the command `x1-validator-fetch-total-earnings` ([The Commands](#the-commands)). |
 | `settings/configLoader.js` | The settings: the user's `config.json`, over the shipped defaults in `config-example.json`, each checked against its JSON Schema. |
 | `settings/own-folder.js` | The folder of the user's own files, in the home folder, which holds the user's `config.json` and `api-keys.json` ([The User's Files](#the-users-files)). |
 | `settings/public-key.js` | A public key, as X1 writes an address: 32 bytes in base58, the kind of value the options and settings that hold one share. |
@@ -78,6 +79,26 @@ nothing, as its `log` says. Each of those modules gives every name it
 gave in version 1.0.0, the first published, so a program of one's own
 that imports one works as before
 ([A Release](publish-to-npm.md#a-release)).
+
+### The Commands
+
+The npm package gives each program of `bin/end-user/` as a command of
+its own, which `npm install --global x1-validator-analytics` puts on the
+user's path: `package.json`'s `bin` names the script
+`x1-validator-fetch-total-earnings`, and the key manager
+`x1-validator-analytics-api-keys`. Each start file opens with
+`#!/usr/bin/env node`, the line that has the system run it with Node,
+and is the program's one entry point. It finds the package's own files,
+such as `config-example.json`, from its own path, two folders above it:
+the clone's top, or the package's folder where npm installed it. It
+reads the user's settings and keys from the folder of the user's own
+files ([The User's Files](#the-users-files)), and each path the user
+gives, such as `--output`, from the folder it runs in, so it writes
+nothing in the package's folder. The script's help, run from the clone,
+names the command too; the key manager's help names the form the user
+runs ([Api Keys](#api-keys)).
+[The Package](publish-to-npm.md#the-package) lists the files the
+package ships.
 
 ---
 
@@ -169,7 +190,7 @@ short before its files are written ends with 1.
 A run can read the rewards of a window of time, such as a tax year:
 `--from` and `--to` give its ends, on the clock of the time zone `--tz`
 or `timeZone` names.
-[Usage of fetch-total-validator-earnings.js](../README.md#usage-of-fetch-total-validator-earningsjs)
+[Usage of x1-validator-fetch-total-earnings.js](../README.md#usage-of-x1-validator-fetch-total-earningsjs)
 gives a user's steps: the forms the two options take, what an end left
 out means, and how to name a zone. This section says how the run checks
 them, reads them into the window's first and last second, decides which
@@ -416,8 +437,9 @@ makes it. It holds the user's `config.json`, the script's settings and
 the key store's list of services, which `settings/configLoader.js` lays
 over the shipped defaults, and `api-keys.json`, the key store's keys
 ([Api Keys](#api-keys)). The shipped defaults, `config-example.json`,
-stay at the repo's top, beside the code. A run with no `config.json`
-there takes the shipped defaults, with a notice that names the file.
+stay beside the code, at the top of the clone or of the installed
+package. A run with no `config.json` there takes the shipped defaults,
+with a notice that names the file.
 
 ### Files Left in a Clone
 
@@ -449,12 +471,19 @@ store, set up as in pulsechain-analytics and pulsechain-validator-analytics,
 the owner's other projects that install it: the user's `config.json`
 lists the services whose keys the programs send, under `apiKeys`, over
 the shipped list in `config-example.json`, empty today; this
-repo's `npm run api-keys` runs the store's key manager, which reads and
-keeps the user's files in the folder of the user's own files
+repo's `npm run api-keys`, or, installed from npm, the command
+`x1-validator-analytics-api-keys`, runs the store's key manager, which
+reads and keeps the user's files in the folder of the user's own files
 ([The User's Files](#the-users-files)), and
 `bin/unlock-api-keys.sh`, a script in the repo's `bin/` and a copy of
-crypto-price-fetchers', keeps the password for a terminal. A key would be
-kept in `api-keys.json` there, encrypted with the owner's password.
+crypto-price-fetchers', which the package ships, keeps the password for
+a terminal. A key would be kept in `api-keys.json` there, encrypted with
+the owner's password. `bin/end-user/manage-api-keys.js` gives the store
+its command, so the store words each help and message for the form the
+user runs: in a clone, `npm run api-keys` and
+`source ./bin/unlock-api-keys.sh`, the help naming the installed command
+too; installed, the command, and the unlock script by its path in the
+package's folder.
 
 ---
 

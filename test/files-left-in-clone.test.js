@@ -79,7 +79,7 @@ describe("the files of a user's that a clone kept", () => {
 describe("a program whose file of a user's is left at the clone's top", () => {
   for (const { start, args, file } of [
     {
-      start: "bin/end-user/fetch-total-validator-earnings.js",
+      start: "bin/end-user/x1-validator-fetch-total-earnings.js",
       args: ["--vote-pubkey", VOTE_PUBKEY],
       file: "config.json",
     },

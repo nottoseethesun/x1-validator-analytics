@@ -1,8 +1,8 @@
 /**
- * Tests of fetch-total-validator-earnings.js, the real script, run in a
+ * Tests of x1-validator-fetch-total-earnings.js, the real script, run in a
  * child process against a stand-in X1 endpoint and a stand-in
  * GeckoTerminal, so they ask nothing outside the computer.
- * @module test/fetch-total-validator-earnings.test
+ * @module test/x1-validator-fetch-total-earnings.test
  *
  * Each reward pays 1.234567891 XNT, so an amount rounded to fewer than
  * nine decimal places shows. The stand-in GeckoTerminal's candles put a
@@ -40,7 +40,7 @@ async function epochInfo(url) {
   return (await response.json()).result;
 }
 
-describe("fetch-total-validator-earnings.js, three recent epochs, all priced", () => {
+describe("x1-validator-fetch-total-earnings.js, three recent epochs, all priced", () => {
   let standIns;
   let run;
 
@@ -141,7 +141,7 @@ describe("fetch-total-validator-earnings.js, three recent epochs, all priced", (
   });
 });
 
-describe("fetch-total-validator-earnings.js, in verbose mode", () => {
+describe("x1-validator-fetch-total-earnings.js, in verbose mode", () => {
   let standIns;
   let run;
 
@@ -189,7 +189,7 @@ describe("fetch-total-validator-earnings.js, in verbose mode", () => {
   });
 });
 
-describe("fetch-total-validator-earnings.js, full history, with prices from midway", () => {
+describe("x1-validator-fetch-total-earnings.js, full history, with prices from midway", () => {
   let standIns;
   let run;
 
@@ -302,7 +302,7 @@ describe("fetch-total-validator-earnings.js, full history, with prices from midw
   });
 });
 
-describe("fetch-total-validator-earnings.js, when GeckoTerminal cannot give prices", () => {
+describe("x1-validator-fetch-total-earnings.js, when GeckoTerminal cannot give prices", () => {
   let standIns;
   let run;
 
@@ -347,7 +347,7 @@ describe("fetch-total-validator-earnings.js, when GeckoTerminal cannot give pric
   });
 });
 
-describe("fetch-total-validator-earnings.js, an account that began at epoch 20", () => {
+describe("x1-validator-fetch-total-earnings.js, an account that began at epoch 20", () => {
   let standIns;
   let run;
 
@@ -431,7 +431,7 @@ describe("fetch-total-validator-earnings.js, an account that began at epoch 20",
   });
 });
 
-describe("fetch-total-validator-earnings.js, against an endpoint that does not answer", () => {
+describe("x1-validator-fetch-total-earnings.js, against an endpoint that does not answer", () => {
   let standIns;
   let run;
 
@@ -459,7 +459,7 @@ describe("fetch-total-validator-earnings.js, against an endpoint that does not a
   });
 });
 
-describe("fetch-total-validator-earnings.js, against an endpoint that stops in the middle of its answer", () => {
+describe("x1-validator-fetch-total-earnings.js, against an endpoint that stops in the middle of its answer", () => {
   let standIns;
   let run;
 

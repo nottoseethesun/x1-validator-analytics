@@ -95,7 +95,8 @@ The key store of crypto-price-fetchers keeps a project's api keys in
 `api-keys.json`, in the folder of the user's own files
 ([The User's Files](architecture.md#the-users-files)), encrypted with one
 password, and its key manager,
-`bin/end-user/manage-api-keys.js`, which `npm run api-keys` runs, saves
+`bin/end-user/manage-api-keys.js`, which `npm run api-keys` runs, or,
+installed from npm, the command `x1-validator-analytics-api-keys`, saves
 and lists them.
 `bin/unlock-api-keys.sh` asks for the key store's password once, showing
 nothing of what is typed, checks that it opens the keys saved, and keeps
@@ -119,6 +120,15 @@ From any other folder, by the script's path:
 
 ```bash
 source /path/to/x1-validator-analytics/bin/unlock-api-keys.sh
+```
+
+Installed from npm, the package holds the script, which is no command,
+since a command runs as a program of its own: the terminal sources it by
+its path in the package's folder, which `npm root --global` gives the
+folder of, and it runs the package's key manager beside it:
+
+```bash
+source "$(npm root --global)/x1-validator-analytics/bin/unlock-api-keys.sh"
 ```
 
 Its help, which asks nothing and keeps no password:
@@ -235,11 +245,11 @@ since it would hide the timer left running.
 
 ### Test Files
 
-Five test files run the whole script, `fetch-total-validator-earnings.test.js`, `hour-not-over.test.js`, `refused-settings.test.js`, `run-output.test.js` and `time-window-run.test.js`; each of the others tests one part of it.
+Five test files run the whole script, `x1-validator-fetch-total-earnings.test.js`, `hour-not-over.test.js`, `refused-settings.test.js`, `run-output.test.js` and `time-window-run.test.js`; each of the others tests one part of it.
 
 | File | What it checks |
 | --- | --- |
-| `fetch-total-validator-earnings.test.js` | The real script, run in a child process: one row per reward, oldest first, amounts and the XNT running total exact to nine decimal places, each price the close of its own hour's candle in the pool's own rate, values and the USD running total, a reward before GeckoTerminal's first candle left unpriced, with a warning, the failures of epochs 0 to 15 counted as expected, the json export, its summary's date range under `dateRange`, a run with no prices when GeckoTerminal refuses, a verbose run, which prints each epoch's raw answer and the current epoch's first slot, and still finds every reward, an account that began at epoch 20, whose epochs with no reward are counted apart from its failed query, whose share of expected epochs with a reward counts from its first reward, and whose json export names that first reward's epoch, an endpoint that does not answer and one that stops in the middle of its answer, each given up on after `requestTimeoutSeconds`, a block time asked again twice, 2 seconds apart, the run going on when the third request answers, and a chain that gives no block time for a reward in three requests, which stops the run with exit code 1, naming the epoch |
+| `x1-validator-fetch-total-earnings.test.js` | The real script, run in a child process: one row per reward, oldest first, amounts and the XNT running total exact to nine decimal places, each price the close of its own hour's candle in the pool's own rate, values and the USD running total, a reward before GeckoTerminal's first candle left unpriced, with a warning, the failures of epochs 0 to 15 counted as expected, the json export, its summary's date range under `dateRange`, a run with no prices when GeckoTerminal refuses, a verbose run, which prints each epoch's raw answer and the current epoch's first slot, and still finds every reward, an account that began at epoch 20, whose epochs with no reward are counted apart from its failed query, whose share of expected epochs with a reward counts from its first reward, and whose json export names that first reward's epoch, an endpoint that does not answer and one that stops in the middle of its answer, each given up on after `requestTimeoutSeconds`, a block time asked again twice, 2 seconds apart, the run going on when the third request answers, and a chain that gives no block time for a reward in three requests, which stops the run with exit code 1, naming the epoch |
 | `hour-not-over.test.js` | The real script, run in a child process against a stand-in chain whose present is two hours ahead of the computer's clock, so its newest reward falls in an hour not over while the script runs: that reward left with empty price and value cells, counted among the rewards without a price, and warned of apart, as a reward a run once the hour is over prices, the other rewards priced, and exit code 0 |
 | `refused-settings.test.js` | The real script, given an option or a `config.json` it refuses: a wrong public key or url, or an empty `--output`, refused, naming its option; a `config.json` that is not JSON, named by its path in the folder of the user's own files, a time limit that is no whole number of seconds from 1 to 2147483, an `epochs` that is no whole number above 0, and a key no setting has, and a `timeZone` that is an abbreviation, refused with every problem listed, and an `outputFile`, which version 1.0.0 read, refused, naming it; each with exit code 1, before the chain is asked; and, from a copy of the script with a `config-example.json` of the test's own, `--help` answered with exit code 0, its defaults the copy's shipped ones, when `config.json` is refused, and every run, `--help` among them, stopped with exit code 1, naming the setting, when `config-example.json` leaves one out |
 | `run-output.test.js` | The real script, run in a child process: a run whose output's reader stops reading after the first line, as `head -1` does, ending with exit code 1 and no file written; the summary, and with `--json` the JSON files, written beside `--output`, each named from it, and the lines that name them; and, each refused before the chain is asked anything, a run with no `--output`, an `--output` whose folder does not exist or takes no new file, or that is a folder, a link that leads nowhere or a file that cannot be written over, a file beside it that is a folder, for each of the three, or a link that leads nowhere, and an `--output` that ends in `.json`, in any letter case, with `--json`, which a run without `--json` takes, a folder that takes no new file shown with `/proc` where there is one; the progress bar counting out of the epochs there are when `--epochs` asks for more; and `--no-verbose` turning off a `verbose` that `config.json` sets |
@@ -253,11 +263,11 @@ Five test files run the whole script, `fetch-total-validator-earnings.test.js`, 
 | `rewards.test.js` | The report's rows, the epochs counted by outcome, the summary, which names the epochs the run read, and the analytics metrics, the window second |
 | `csv-writer.test.js` | The rewards CSV and the analytics CSV, each starting with a UTF-8 BOM and ending with one newline, after its last row, and the labels of the reward dates and their range |
 | `run-programmatically.test.js` | The examples of [`docs/run-programmatically.md`](run-programmatically.md), which the README's Run Programmatically links: the install, then one block of JavaScript for each use, which imports only the subpaths the package's `exports` names, and only names those modules export; each subpath of `exports` imported by the package's name; and each example run as pasted, in a temp folder whose `node_modules` holds the package as a link to the repo: the window of time and the reports, which ask nothing, each printing what the doc shows, the reports' files written at the paths given, and the rewards, from the stand-in X1 endpoint, printing only the example's own lines |
-| `package-files.test.js` | The files of the npm package, as `npm pack --dry-run` lists them: the modules `package.json`'s `exports` name, every module of the repo they import, and `package.json`, `README.md` and `LICENSE`, with no other; and each of those modules, imported by the package's name, giving every name it gave in version 1.0.0 ([Publish to npm](publish-to-npm.md)) |
+| `package-files.test.js` | The npm package: each program of `bin/end-user/` a command of `package.json`'s `bin`, its start file opening with `#!/usr/bin/env node` and kept runnable by git; no script npm runs as it installs or packs it; the files it ships, as `npm pack --dry-run` lists them, each kept by git: the commands' start files, the modules its `exports` name, every module of the repo's own they import, `config-example.json`, `bin/unlock-api-keys.sh`, the docs, and `package.json`, `README.md` and `LICENSE`, with no other; no package imported by the code it ships that its `dependencies` leave out; and each module its `exports` name, imported by the package's name, giving every name it gave in version 1.0.0 ([The Package](publish-to-npm.md#the-package)) |
 | `report-files.test.js` | The files a run writes beside `--output` (`reports/report-files.js`): the summary, the full JSON and the summary as JSON, each in `--output`'s folder, named from its name without its last extension, a name without one, a name alone, a path from a folder above and a full path among them; and the full JSON falling on `--output` only for one that ends in `.json` |
-| `system/lxd-package.test.js` | Run only by `npm run test:system`, never in the gate: in a fresh Ubuntu container of LXD, the gate passing in a copy of the repo, and the package `npm pack` makes installed in a new project, every other package from npm's registry and none with an install script waiting on its review, where the examples of [`docs/run-programmatically.md`](run-programmatically.md) that ask nothing outside run and print what the doc shows; and, once npm's registry holds the package, the same from the version it gives as `latest`, in a second container ([The System Test](publish-to-npm.md#the-system-test)) |
+| `system/lxd-package.test.js` | Run only by `npm run test:system`, never in the gate: in a fresh Ubuntu container of LXD, the gate passing in a copy of the repo; the package `npm pack` makes installed by `npm install --global`, each command answering `--help`, the unlock script it installs keeping a password for the key manager, and none writing in the package's folder; and the package installed in a new project, every other package from npm's registry and none with an install script waiting on its review, where the examples of [`docs/run-programmatically.md`](run-programmatically.md) that ask nothing outside run and print what the doc shows; and, once npm's registry holds the package, the same examples from the version it gives as `latest`, in a second container, with each command that version gives answering `--help` ([The System Test](publish-to-npm.md#the-system-test)) |
 | `api-keys.test.js` | The keys `config-example.json` lists, none today, read with no `config.json` of the owner's, the key manager, which saves and lists the api keys, run with the folder of the user's own files in a temp folder `XDG_CONFIG_HOME` names, where it makes nothing, and the copy of crypto-price-fetchers' `bin/unlock-api-keys.sh`, the script that keeps the password for a terminal ([The Unlock Script](#the-unlock-script)) |
-| `command-line-help.test.js` | Every command line's help, `--help` and `-h`, and its help into a pipe closed before it is written, which must end with exit code 0 and nothing on stderr: the script's, the key manager's, the migrate program's, `bin/unlock-api-keys.sh`'s, run with bash, and those of the bins of crypto-price-fetchers the npm targets run, `run-actionlint` and `run-zizmor`, each with its options, examples and exit codes, by crypto-price-fetchers' checks (`crypto-price-fetchers/lib/command-line-help`), each run with none of the owner's files (`noOwnSettings`, [Test Helpers](#test-helpers)); and that its list holds every command line the repo runs, every bin of crypto-price-fetchers among them |
+| `command-line-help.test.js` | Every command line's help, `--help` and `-h`, and its help into a pipe closed before it is written, which must end with exit code 0 and nothing on stderr: the script's, the key manager's, the migrate program's, `bin/unlock-api-keys.sh`'s, run with bash, and those of the bins of crypto-price-fetchers the npm targets run, `run-actionlint` and `run-zizmor`, each with its options, examples and exit codes, by crypto-price-fetchers' checks (`crypto-price-fetchers/lib/command-line-help`), each run with none of the owner's files (`noOwnSettings`, [Test Helpers](#test-helpers)); that its list holds every command line the repo runs, every bin of crypto-price-fetchers among them; and that the help of each command `package.json`'s `bin` gives, run from the clone, names that command in place of the clone's form |
 | `repo-checks.test.js` | The repo's tracked files, by crypto-price-fetchers' checks (`crypto-price-fetchers/lib/repo-checks`): every EVM address in EIP-55's form, every npm target named in `docs/project-commands.md`, every test file and helper named in `docs/engineering.md` or in `CLAUDE.md`, every link in a doc pointing at a file, folder or heading the repo keeps, and every path in a code span that starts at the doc's own folder, at a file or folder it keeps, no committed `config.json`, and a `config-example.json` beside the one the `.gitignore` names; and that git ignores the owner's files in `output/`, at any depth, a JSON report among them, but its `.gitkeep`, and every CSV file wherever it is in the repo |
 | `own-folder.test.js` | The folder of the user's own files (`settings/own-folder.js`): `x1-validator-analytics` in the folder `XDG_CONFIG_HOME` names, or in `~/.config` when it names none or a relative path, and the user's `config.json` at its top, each read from an environment the test gives |
 | `files-left-in-clone.test.js` | The files of a user's that a clone kept at its top (`tools/migration/clone-files.js`), each ignored by git there; the migrate program's help, naming each file and the folder it moves them to; and the stop of the script, with `config.json` at the clone's top, and of the key manager, with either file there, each with exit code 1, naming the file and the migrate program, and each answering `--help` all the same ([Files Left in a Clone](architecture.md#files-left-in-a-clone)) |
@@ -403,7 +413,8 @@ setting up Node: the major version `NPM_VERSION` names at the top of its
 workflow. zizmor reports that step, of low severity, as a package
 installed outside a lockfile; the lint fails only on a finding of high
 severity ([Lint](#lint)). A newer major version of npm changes
-`NPM_VERSION` in `ci.yml` and `security-audit.yml`, and the docs.
+`NPM_VERSION` in `ci.yml`, `security-audit.yml` and `publish.yml`, and
+the docs.
 
 ---
 
@@ -422,6 +433,13 @@ The two checks of `ci.yml` are named for their roles, not their Node
 versions, so moving to newer versions renames no check. Each stops at 20
 minutes (`timeout-minutes`), where it takes under two, which ends a hang
 no test's time limit can ([Tests](#tests)).
+
+A third workflow, `publish.yml`, runs only when the owner publishes a
+release on GitHub: it runs the gate on the release's commit and stages
+the release's version on npm, for the owner to approve
+([The Workflow That Stages a Version](publish-to-npm.md#the-workflow-that-stages-a-version)).
+It is no check of a pull request. Moving to a newer version of Node
+changes its `NODE_VERSION`, with `security-audit.yml`'s.
 
 `main` is protected: a change reaches it only by a pull request whose five
 checks, those five jobs, have passed. Force pushes and deletion are

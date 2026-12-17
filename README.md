@@ -16,8 +16,10 @@ a tax year, each priced in USD at its own time, written to a CSV file
 with running totals, and a summary to a second file. X1 is a blockchain
 built from Solana's code, and XNT its coin.
 
-The script, `bin/end-user/fetch-total-validator-earnings.js`, runs on Node, the
-program that runs JavaScript outside a browser. It asks an X1 rpc
+The script, `bin/end-user/x1-validator-fetch-total-earnings.js`, runs on Node, the
+program that runs JavaScript outside a browser; installed from npm, it
+is the command `x1-validator-fetch-total-earnings`
+([Install](#install)). It asks an X1 rpc
 endpoint, the json-rpc api of an X1 node, for each epoch's reward and the
 time of the block that paid it, and GeckoTerminal, a service that lists
 the pools of decentralized exchanges with their prices and candles, for
@@ -46,20 +48,23 @@ follows a reward's price from start to finish.
 
 ### The Scripts
 
-The programs you run from a terminal are in `bin/end-user/`. Each has
-a sub-section below; [Run](#run) shows each at work.
+The programs you run from a terminal are in `bin/end-user/`; installed
+from npm, each is a command of its own. Each has a sub-section below;
+[Run](#run) shows each at work.
 
-#### fetch-total-validator-earnings.js
+#### x1-validator-fetch-total-earnings.js
 
-The script: it reads every inflation reward of a vote account, or those
-of a window of time, such as a tax year, prices each in USD at its own
-time, and writes the rewards to a CSV file with running totals, and a
-summary to a second file.
+The script, installed from npm the command
+`x1-validator-fetch-total-earnings`: it reads every inflation reward of
+a vote account, or those of a window of time, such as a tax year, prices
+each in USD at its own time, and writes the rewards to a CSV file with
+running totals, and a summary to a second file.
 
 #### manage-api-keys.js
 
 The key manager of crypto-price-fetchers, the owner's repo of code his
-projects share, which [Install](#install) brings: it lists the api keys
+projects share, which [Install](#install) brings, installed from npm the
+command `x1-validator-analytics-api-keys`: it lists the api keys
 your `config.json` names, saved or not, never showing a key's
 characters, and
 saves each key typed, encrypted with your password. The script sends no
@@ -70,7 +75,7 @@ key today, so the list is empty.
 - [Overview](#overview)
   - [Prices](#prices)
   - [The Scripts](#the-scripts)
-    - [fetch-total-validator-earnings.js](#fetch-total-validator-earningsjs)
+    - [x1-validator-fetch-total-earnings.js](#x1-validator-fetch-total-earningsjs)
     - [manage-api-keys.js](#manage-api-keysjs)
 - [Disclaimer](#disclaimer)
 - [Screenshot](#screenshot)
@@ -81,8 +86,8 @@ key today, so the list is empty.
 - [Update](#update)
 - [Uninstall](#uninstall)
 - [Run](#run)
-  - [fetch-total-validator-earnings.js](#fetch-total-validator-earningsjs-1)
-    - [Usage of fetch-total-validator-earnings.js](#usage-of-fetch-total-validator-earningsjs)
+  - [x1-validator-fetch-total-earnings.js](#x1-validator-fetch-total-earningsjs-1)
+    - [Usage of x1-validator-fetch-total-earnings.js](#usage-of-x1-validator-fetch-total-earningsjs)
   - [manage-api-keys.js](#manage-api-keysjs-1)
     - [Usage of manage-api-keys.js](#usage-of-manage-api-keysjs)
   - [Run Programmatically](#run-programmatically)
@@ -129,15 +134,22 @@ from made-up hourly candles.
   and runs the commands its `package.json` names. The repo is built and
   tested with npm 12, on Node 24 and 26.
 - git, the version-control program, to clone the repo from GitHub, the
-  website that hosts it.
+  website that hosts it; the commands install from npm without it
+  ([Install](#install)).
 - The public key of the validator's vote account.
 
 ---
 
 ## Install
 
-Clone the repo, then, from its top folder, install the packages
-`package.json` lists, at the versions `package-lock.json` keeps:
+The script and the key manager install in either of two ways. A clone of
+the repo runs each from its top folder, with `node` or npm, and is the
+way to change the code. The package on npm gives each as a command,
+typed in any folder. Both read your settings and keys from the same
+folder, the folder of your own files ([Configure](#configure)).
+
+From a clone: clone the repo, then, from its top folder, install the
+packages `package.json` lists, at the versions `package-lock.json` keeps:
 
 ```bash
 git clone https://github.com/nottoseethesun/x1-validator-analytics.git
@@ -145,9 +157,22 @@ cd x1-validator-analytics
 npm ci
 ```
 
-It installs everything the script needs, including, from npm,
-crypto-price-fetchers: its key store, and its GeckoTerminal client, which
-prices XNT.
+From npm:
+
+```bash
+npm install --global x1-validator-analytics
+```
+
+`--global` puts the package's two commands on your path ([Run](#run)
+names each). When npm's folder for what it installs with `--global` is
+one your user cannot write, as with some installs of Node on Linux, npm
+stops with `EACCES`;
+[npm's docs](https://docs.npmjs.com/resolving-eacces-permissions-errors-when-installing-packages-globally)
+say how to give it a folder of your own.
+
+Either way, it installs everything the script needs, including, from
+npm, crypto-price-fetchers: its key store, and its GeckoTerminal client,
+which prices XNT.
 
 ### Api Keys
 
@@ -157,11 +182,13 @@ none. Should a service that takes one be added, its key is kept in
 encrypted with a password you
 choose, by crypto-price-fetchers' key store, which keeps keys as LP Ranger,
 the owner's bot that manages his 9mm V3 liquidity positions, keeps its own.
-The top `config-example.json` lists the services under `apiKeys`, and a
-list in your own `config.json` takes its place; this repo's
-`npm run api-keys` runs the store's key manager, which lists their keys,
-never showing their characters, and saves each one asked for. A key is
-never a setting in a file, nor a command-line argument.
+The shipped `config-example.json` lists the services under `apiKeys`,
+and a list in your own `config.json` takes its place; this repo's
+`npm run api-keys`, or, installed from npm, the command
+`x1-validator-analytics-api-keys`, runs the store's key manager, which
+lists their keys, never showing their characters, and saves each one
+asked for. A key is never a setting in a file, nor a command-line
+argument.
 
 ---
 
@@ -189,6 +216,13 @@ downloaded by crypto-price-fetchers' bins `run-actionlint` and
 `run-zizmor`, which refuse each unless its SHA-256 is the one that repo
 pins.
 
+Installed from npm, `npm install --global` checks each package it
+downloads against the hash npm's registry gives for it, and stops when
+one differs. Each version from 1.1.0 on is staged on npm by a workflow
+of the repo, so npm keeps its provenance, the repository, workflow and
+commit that built it, which the package's page on npm's site shows
+([Publish to npm](docs/publish-to-npm.md#the-workflow-that-stages-a-version)).
+
 ---
 
 ## Update
@@ -201,11 +235,17 @@ git pull
 npm ci
 ```
 
+Installed from npm, take the newest version:
+
+```bash
+npm install --global x1-validator-analytics@latest
+```
+
 Your `config.json` is in the folder of your own files, outside the
-clone, so `git pull` never touches it, and a newer commit's defaults
-reach you through `config-example.json`, under the settings your file
-sets ([Configure](#configure)). A clone that held your files at its top
-moves them there once, as Configure says.
+clone and the package's folder, so an update never touches it, and a
+newer version's defaults reach you through `config-example.json`, under
+the settings your file sets ([Configure](#configure)). A clone that held
+your files at its top moves them there once, as Configure says.
 
 ---
 
@@ -217,6 +257,10 @@ files the runs wrote there:
 ```bash
 rm -rf x1-validator-analytics
 ```
+
+Installed from npm, `npm uninstall --global x1-validator-analytics`
+removes the package and its commands, in place of that command; the
+reports stay where the runs wrote them.
 
 Your settings and keys stay in the folder of your own files
 ([Configure](#configure)); delete it too to remove them:
@@ -233,20 +277,30 @@ The programs are in `bin/end-user/`. Each of the first two sub-sections
 below covers one: first an example of how to run it, then what it does,
 and, under its Usage, more examples, of the options and cases that take
 more. The last shows the use of the script's modules from a program of
-your own. Run the two programs from the repo's top folder. The script's command line
-answers `--help` with every option, examples of its common uses and its
-exit codes, and [`docs/project-commands.md`](docs/project-commands.md)
+your own. In a clone, run the two programs from the repo's top folder,
+with `node` or their npm targets, as the examples do. Installed from npm
+([Install](#install)), each is a command of its own, typed in any
+folder, which reads the paths it is given from that folder, and takes
+its flags with no `--` before them:
+
+| In a clone, from its top folder | Installed from npm |
+| --- | --- |
+| `node bin/end-user/x1-validator-fetch-total-earnings.js`, or `npm start --` | `x1-validator-fetch-total-earnings` |
+| `npm run api-keys --` | `x1-validator-analytics-api-keys` |
+
+Each answers `--help` with every option, examples of its common uses and
+its exit codes, and [`docs/project-commands.md`](docs/project-commands.md)
 lists every command with its flags; `<vote-account>` stands for the vote
 account's public key.
 
-### fetch-total-validator-earnings.js
+### x1-validator-fetch-total-earnings.js
 
 ```bash
-node bin/end-user/fetch-total-validator-earnings.js --vote-pubkey <vote-account> --output output/rewards.csv
+node bin/end-user/x1-validator-fetch-total-earnings.js --vote-pubkey <vote-account> --output output/rewards.csv
 ```
 
 This writes every reward of a vote account, from its first epoch to the
-last one completed. `bin/end-user/fetch-total-validator-earnings.js` needs the vote account's
+last one completed. `bin/end-user/x1-validator-fetch-total-earnings.js` needs the vote account's
 public key and `--output`, the file it writes the rewards to, a path
 read from the folder it runs in, in a folder that exists. It writes the
 summary beside that file, named from it, its name with `-analytics`
@@ -257,13 +311,22 @@ nothing but the folder. The run checks that it can write each file
 before it asks the chain anything. `npm start -- <options>` runs the
 same command line.
 
-#### Usage of fetch-total-validator-earnings.js
+Installed from npm, the command `x1-validator-fetch-total-earnings`,
+typed in any folder, takes the same flags as every example below, and
+reads `--output` from that folder; this writes `rewards.csv`, and the
+summary, `rewards-analytics.csv`, there:
+
+```bash
+x1-validator-fetch-total-earnings --vote-pubkey <vote-account> --output rewards.csv
+```
+
+#### Usage of x1-validator-fetch-total-earnings.js
 
 The rewards of the tax year 2026, every one whose block became final
 from 2026-01-01 00:00:00 to 2026-12-31 23:59:59 on this computer's clock:
 
 ```bash
-node bin/end-user/fetch-total-validator-earnings.js --vote-pubkey <vote-account> --output output/rewards-2026.csv --from 2026-01-01 --to 2026-12-31
+node bin/end-user/x1-validator-fetch-total-earnings.js --vote-pubkey <vote-account> --output output/rewards-2026.csv --from 2026-01-01 --to 2026-12-31
 ```
 
 `--from` and `--to` each take a day, `YYYY-MM-DD`, or a date and time,
@@ -273,7 +336,7 @@ last with `--to`, so the command above covers the whole year. A date with
 its time holds a space, so it goes in quotes:
 
 ```bash
-node bin/end-user/fetch-total-validator-earnings.js --vote-pubkey <vote-account> --output output/rewards-q4.csv --from "2026-10-01 09:30:00" --to "2026-12-31 23:59:59"
+node bin/end-user/x1-validator-fetch-total-earnings.js --vote-pubkey <vote-account> --output output/rewards-q4.csv --from "2026-10-01 09:30:00" --to "2026-12-31 23:59:59"
 ```
 
 Either may be left out: the window then reaches back to the first epoch,
@@ -286,7 +349,7 @@ since one abbreviation can stand for several zones. The year 2026 on New
 York's clock, wherever the computer is:
 
 ```bash
-node bin/end-user/fetch-total-validator-earnings.js --vote-pubkey <vote-account> --output output/rewards-2026.csv --from 2026-01-01 --to 2026-12-31 --tz America/New_York
+node bin/end-user/x1-validator-fetch-total-earnings.js --vote-pubkey <vote-account> --output output/rewards-2026.csv --from 2026-01-01 --to 2026-12-31 --tz America/New_York
 ```
 
 A reward falls in the window by when the block that paid it became
@@ -312,7 +375,7 @@ on the days it springs forward and falls back.
 The last 20 epochs only, with each step logged:
 
 ```bash
-node bin/end-user/fetch-total-validator-earnings.js --vote-pubkey <vote-account> --output output/last-20-epochs.csv --epochs 20 --verbose
+node bin/end-user/x1-validator-fetch-total-earnings.js --vote-pubkey <vote-account> --output output/last-20-epochs.csv --epochs 20 --verbose
 ```
 
 Every reward, with JSON files too, beside `--output`: all of it in
@@ -321,7 +384,7 @@ Every reward, with JSON files too, beside `--output`: all of it in
 in `.json` is refused, since the JSON would go to that file:
 
 ```bash
-node bin/end-user/fetch-total-validator-earnings.js --vote-pubkey <vote-account> --output output/rewards.csv --json
+node bin/end-user/x1-validator-fetch-total-earnings.js --vote-pubkey <vote-account> --output output/rewards.csv --json
 ```
 
 ### manage-api-keys.js
@@ -335,7 +398,10 @@ files ([Configure](#configure)), or, with none there, the shipped
 `config-example.json`, saved or not, never
 showing its characters, and asks for each one not saved: `npm run
 api-keys` runs `bin/end-user/manage-api-keys.js`, the key manager. The script
-sends no key today, so it lists none.
+sends no key today, so it lists none. Installed from npm,
+`x1-validator-analytics-api-keys` does the same, in any folder, and
+takes the same commands as every example below, with no `--`, such as
+`x1-validator-analytics-api-keys check-password`.
 
 #### Usage of manage-api-keys.js
 
@@ -372,7 +438,8 @@ package's use: the install, and an example program for each use.
 ## Configure
 
 The script runs as it comes. Its settings are the shipped defaults, in
-`config-example.json` at the repo's top, which holds every setting, with
+`config-example.json` at the top of the clone, or of the installed
+package, which holds every setting, with
 your `config.json` laid over them: each setting there takes the place of
 the same one, and a run without one takes the shipped defaults, with a
 notice that names where it would be.
@@ -389,6 +456,14 @@ the copy; from the repo's top folder:
 ```bash
 mkdir -p ~/.config/x1-validator-analytics
 cp config-example.json ~/.config/x1-validator-analytics/config.json
+```
+
+Installed from npm, the copy is made from the package's folder, which
+`npm root --global` gives the folder of:
+
+```bash
+mkdir -p ~/.config/x1-validator-analytics
+cp "$(npm root --global)/x1-validator-analytics/config-example.json" ~/.config/x1-validator-analytics/config.json
 ```
 
 A clone of an earlier version kept `config.json` and `api-keys.json` at
