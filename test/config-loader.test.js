@@ -1,13 +1,16 @@
 /**
  * Tests of the script's settings (`settings/configLoader.js`): the
- * shipped defaults, `config-example.json`, with a `config.json` laid over
- * them; and of the public keys its options and settings hold
+ * shipped defaults, `config-example.json`, with the user's `config.json`
+ * laid over them, from the folder of the user's own files unless a test
+ * names another; and of the public keys its options and settings hold
  * (`settings/public-key.js`).
  * @module test/config-loader.test
  *
  * The settings files are written in a temp folder of the test's own,
- * removed afterwards; the repo's own `config.json` and
- * `config-example.json` are read, never written.
+ * removed afterwards, which `XDG_CONFIG_HOME` names for the test that
+ * reads the folder of the user's own files; the repo's
+ * `config-example.json` is read, never written, and no test reads the
+ * owner's `config.json`.
  */
 
 import { after, describe, it } from "node:test";
@@ -79,19 +82,34 @@ describe("loadConfig", () => {
     });
   });
 
-  it("gives the shipped defaults, with a notice, when there is no config.json", () => {
+  it("gives the shipped defaults, with a notice naming the file, when there is no config.json", () => {
     const notices = [];
+    const none = path.join(folder, "none.json");
     assert.deepEqual(
-      loadConfig(SHIPPED, path.join(folder, "none.json"), (notice) =>
-        notices.push(notice),
-      ),
+      loadConfig(SHIPPED, none, (notice) => notices.push(notice)),
       SHIPPED,
     );
-    assert.equal(notices.length, 1);
-    assert.match(
-      notices[0],
-      /none\.json in this folder: the run takes the shipped defaults/,
+    assert.deepEqual(notices, [
+      `No ${none}: the run takes the shipped defaults.`,
+    ]);
+  });
+
+  it("reads, unless a test names another file, the user's config.json in the folder of the user's own files, which XDG_CONFIG_HOME names, worked out as it reads", () => {
+    const before = process.env.XDG_CONFIG_HOME;
+    const configHome = path.join(folder, "config-home");
+    const own = path.join(configHome, "x1-validator-analytics");
+    fs.mkdirSync(own, { recursive: true });
+    fs.writeFileSync(
+      path.join(own, "config.json"),
+      JSON.stringify({ epochs: 7 }),
     );
+    try {
+      process.env.XDG_CONFIG_HOME = configHome;
+      assert.deepEqual(loadConfig(SHIPPED), { ...SHIPPED, epochs: 7 });
+    } finally {
+      if (before === undefined) delete process.env.XDG_CONFIG_HOME;
+      else process.env.XDG_CONFIG_HOME = before;
+    }
   });
 
   it("refuses a key no setting has and a public key, a url or a time limit of the wrong kind, listing every problem", () => {

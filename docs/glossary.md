@@ -260,13 +260,20 @@ language the docs refer to.
 ### Files and Security
 
 The script reads JSON and writes CSV and JSON; these terms name those
-forms, and the means that keep the repo's files and keys safe.
+forms, where the user's files are kept, and the means that keep the
+repo's files and keys safe.
 
 - **JSON**: a text form of data made of keys and their values, lists,
   text, numbers, `true`, `false` and `null`. The settings files and the
   JSON reports are written in it. A **JSON Schema** is a standard
   description, in JSON, of the keys a JSON file may hold and the kind of
   value each takes.
+- **XDG Base Directory Specification**: freedesktop.org's standard of the
+  folders in a user's home that keep programs' files, which most
+  command-line tools on Linux and macOS follow: settings in the folder the
+  environment variable `XDG_CONFIG_HOME` names, or in `~/.config` when it
+  names none. The programs keep the user's `config.json` and
+  `api-keys.json` in `x1-validator-analytics/` there.
 - **CSV**: a text file of rows, whose values are set apart by commas,
   which a spreadsheet opens. A **BOM** (byte order mark) is three bytes
   at the start of a text file that tell a program, such as a

@@ -84,7 +84,7 @@ describe("fetch-total-validator-earnings.js, with a config.json it cannot take",
     }
   });
 
-  it("stops with exit code 1, naming the file, when config.json is not JSON", async () => {
+  it("stops with exit code 1, naming the file by its path in the folder of the user's own files, when config.json is not JSON", async () => {
     /*-
      *  No epoch pays the account, so a run that went on with the defaults
      *  would ask no GeckoTerminal, and --rpc-url keeps it on the stand-in
@@ -104,7 +104,10 @@ describe("fetch-total-validator-earnings.js, with a config.json it cannot take",
       });
       assert.equal(x1.chain.requests, 0, "the chain was asked");
       assert.equal(run.code, 1);
-      assert.match(run.stderr, /^Error: config\.json is not valid JSON: /m);
+      assert.match(
+        run.stderr,
+        /^Error: \S+\/config-home\/x1-validator-analytics\/config\.json is not valid JSON: /m,
+      );
     } finally {
       await x1.close();
     }

@@ -76,7 +76,7 @@ should a service that takes one be added.
 
 | Command | Flags | Description | Example |
 | ------- | ----- | ----------- | ------- |
-| `api-keys` | `set <service>`, `check-password`, `--help` | The key manager, crypto-price-fetchers'. Lists each key the top `config.json` names, saved or not, never showing a key's characters, and asks for each one not saved. It names none today. | `npm run api-keys` |
+| `api-keys` | `set <service>`, `check-password`, `--help` | The key manager, crypto-price-fetchers'. Lists each key the user's `config.json` names, in the folder of the user's own files ([Configure](../README.md#configure)), saved or not, never showing a key's characters, and asks for each one not saved. It names none today. | `npm run api-keys` |
 
 ---
 
@@ -133,14 +133,17 @@ npm runs this command itself, after another one.
 
 These command lines run with `node`, or, for the password script,
 `source`, at a terminal, in the repo's top folder: the script, in
-`bin/end-user/`, and the password script, in `bin/`. The key manager,
-also in `bin/end-user/`, runs as the npm target `api-keys`, above.
-[The README's Run](../README.md#run) shows the programs at work, and
-[The Unlock Script](engineering.md#the-unlock-script) the password script.
+`bin/end-user/`, and the migrate program and the password script, in
+`bin/`. The key manager, also in `bin/end-user/`, runs as the npm target
+`api-keys`, above. [The README's Run](../README.md#run) shows the
+programs at work, [Configure](../README.md#configure) the migrate
+program, and [The Unlock Script](engineering.md#the-unlock-script) the
+password script.
 
 | Command | Flags | Description | Example |
 | ------- | ----- | ----------- | ------- |
 | `node bin/end-user/fetch-total-validator-earnings.js` | the flags of `start` above | The script, as `npm start` runs it. `--help` describes each flag, with examples and the exit codes. | `node bin/end-user/fetch-total-validator-earnings.js --vote-pubkey <vote account> --from "2026-01-01 00:00:00" --to "2026-12-31 23:59:59" --tz America/New_York` |
+| `node bin/migrate-to-config-under-home-dir.js` | `--help`/`-h` | Moves `config.json` and `api-keys.json`, which a clone of an earlier version kept at its top, each to the same path in the folder of the user's own files, `~/.config/x1-validator-analytics/`, printing each move; when either is there already, it moves none, names each, and exits with 1. Each program but a help stops, naming it, while the clone holds either file. | `node bin/migrate-to-config-under-home-dir.js` |
 | `source ./bin/unlock-api-keys.sh` | `--help` | Asks for the key store's password, showing nothing typed, checks that it opens every key saved, and keeps it in `API_KEYS_PASSWORD` for the terminal, so the programs open their keys without asking. Runs in bash or zsh, and returns 0 when it keeps the password, 1 when it keeps none. `--help`, or `-h`, prints its help, asks nothing and returns 0. | `source ./bin/unlock-api-keys.sh` |
 
 ---

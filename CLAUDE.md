@@ -46,12 +46,21 @@ end user normally runs are in `bin/end-user/`, the owner's rule: the
 script, `bin/end-user/fetch-total-validator-earnings.js`, and the key
 manager. Any other program goes anywhere under `bin/` but there: `bin/`
 itself holds `unlock-api-keys.sh`, which a terminal sources rather than
-runs. The modules the script uses are in three folders,
+runs, and `migrate-to-config-under-home-dir.js`, which moves the user's
+files a clone of an earlier version kept at its top. Code that serves
+only that one-time move is in `tools/migration/`, apart from the code
+that lasts. The modules the script uses are in three folders,
 by the step of a run they serve: `settings/`, which reads `config.json`,
 checks a public key and a time zone, and reads the window of time;
 `rewards/`, the rewards, epoch by epoch, their amounts and their
-prices; and `reports/`, what a run writes. The script reads `config.json` from the folder it runs in,
-and writes its reports in that folder's `output/`: its CSV files
+prices; and `reports/`, what a run writes. The user's `config.json` and
+`api-keys.json` are in the folder of the user's own files,
+`~/.config/x1-validator-analytics/`, or `x1-validator-analytics/` in the
+folder `XDG_CONFIG_HOME` names, worked out at use
+(`settings/own-folder.js`); while a clone's top still holds either file,
+each program that reads it stops, but for a help
+([Files Left in a Clone](docs/architecture.md#files-left-in-a-clone)).
+The script writes its reports in the `output/` of the folder it runs in: its CSV files
 in `output/csv/` and, with `--json`, its JSON in `output/json/`. Git keeps
 each folder by its `.gitkeep`, an empty file, and ignores everything else
 in it, as the format check and the secret scan do, since the reports hold
@@ -71,8 +80,10 @@ repo's `output/`.
 
 The script sends no api key today. Should it come to, the key is kept as
 crypto-price-fetchers' key store keeps keys
-(`crypto-price-fetchers/api-key-store`): the service is listed in the top
-`config.json` under `apiKeys`, `npm run api-keys` runs the manager
+(`crypto-price-fetchers/api-key-store`): the service is listed in the
+user's `config.json` under `apiKeys`, the store keeps the keys in the
+user's `api-keys.json`, both in the folder of the user's own files,
+`npm run api-keys` runs the manager
 (`bin/end-user/manage-api-keys.js`), and `source ./bin/unlock-api-keys.sh`, a
 script in `bin/`, keeps the password for a terminal.
 `bin/unlock-api-keys.sh` is a copy of crypto-price-fetchers', which a
@@ -82,7 +93,8 @@ argument.
 ## Settings
 
 No setting's default is written in the code, the owner's rule: the
-script's settings are `config.json`, in the folder it runs in, over the
+script's settings are the user's `config.json`, in the folder of the
+user's own files, over the
 shipped defaults in `config-example.json` at the repo's top, which must
 hold every setting the script reads. When the shipped defaults are
 refused, every run stops, `--help` among them. Before the script takes a setting,
@@ -98,13 +110,15 @@ settings: Ajv, an npm package that checks JSON against a schema, on draft
 2020-12, strict. A file that is not JSON, a key the schema does not name,
 a value of the wrong kind, or a setting the shipped defaults leave out
 stops the run, with every problem listed, one line each; a value is
-refused, never corrected. A folder without `config.json` gives the
-shipped defaults, with a notice. `config-example.json`, which git keeps
-and never ignores, holds the repo's defaults; `config.json` at the top is
-the owner's, which git ignores, and no `config.json` is committed (the
+refused, never corrected. A run with no `config.json` there takes the
+shipped defaults, with a notice that names the file. `config-example.json`, which git keeps
+and never ignores, holds the repo's defaults; git ignores a `config.json`
+at the top, where a clone of an earlier version kept the owner's, and no `config.json` is committed (the
 owner's rule), which crypto-price-fetchers' `configExampleProblems`, in
 `test/repo-checks.test.js`, holds the repo to. No test reads the owner's
-`config.json`. The schema names only the
+`config.json`: each program a test starts gets a folder of the test's
+own in `XDG_CONFIG_HOME`, and the files at the clone's top hidden
+(`test/helpers/own-settings.js`). The schema names only the
 keys the script reads, and `apiKeys`, which the key store reads; a key is
 added to it with the owner's go-ahead.
 

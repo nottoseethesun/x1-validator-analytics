@@ -29,6 +29,8 @@ Two companion references sit alongside this one:
   - [The Epochs in the Window](#the-epochs-in-the-window)
 - [Prices](#prices)
 - [Amounts](#amounts)
+- [The User's Files](#the-users-files)
+  - [Files Left in a Clone](#files-left-in-a-clone)
 - [Api Keys](#api-keys)
 - [crypto-price-fetchers](#crypto-price-fetchers)
 - [Technology Choices](#technology-choices)
@@ -46,7 +48,8 @@ this repo installs ([crypto-price-fetchers](#crypto-price-fetchers)).
 | Module | What it does |
 | ------ | ------------ |
 | `bin/end-user/fetch-total-validator-earnings.js` | The command line, declared with commander, the package that parses a command line and writes its help: reads the settings, asks the chain for each epoch's reward, prices them, and writes the reports. `--help` lists its options, with examples and its exit codes. |
-| `settings/configLoader.js` | The settings: `config.json`, over the shipped defaults in `config-example.json`, each checked against its JSON Schema. |
+| `settings/configLoader.js` | The settings: the user's `config.json`, over the shipped defaults in `config-example.json`, each checked against its JSON Schema. |
+| `settings/own-folder.js` | The folder of the user's own files, in the home folder, which holds the user's `config.json` and `api-keys.json` ([The User's Files](#the-users-files)). |
 | `settings/public-key.js` | A public key, as X1 writes an address: 32 bytes in base58, the kind of value the options and settings that hold one share. |
 | `settings/time-zone.js` | The clock of a time zone, and, for a program of one's own, crypto-price-fetchers' `canonicalTimeZone`, which reads a zone's name, and the name Node reads for this computer's zone ([The Window](#the-window)). |
 | `settings/time-window.js` | The window of time `--from` and `--to` give, read on a zone's clock into its first and last second ([The Window](#the-window)). |
@@ -76,8 +79,10 @@ nothing, as its `log` says.
 ## A Run
 
 1. The settings come from the shipped defaults, `config-example.json` at
-   the repo's top, which holds every setting, with `config.json` laid over
-   them, and from the command line: the X1 endpoint, how long a request to
+   the repo's top, which holds every setting, with the user's
+   `config.json`, in the folder of the user's own files
+   ([The User's Files](#the-users-files)), laid over them, and from the
+   command line: the X1 endpoint, how long a request to
    it may take to answer in full before it counts as failed
    (`requestTimeoutSeconds`, a whole number of seconds up to 2147483, the
    longest time limit Node's timers keep, through crypto-price-fetchers'
@@ -95,7 +100,9 @@ nothing, as its `log` says.
    asked, on an output file whose folder does not exist or takes no new
    file, or one that is a folder, a link that leads nowhere or a file
    that cannot be written over, on a window that holds no second, and
-   on `--from` or `--to` with `--epochs`; `--help` still answers.
+   on `--from` or `--to` with `--epochs`; `--help` still answers. Before
+   all of these, a run stops while the clone's top holds a `config.json`
+   ([Files Left in a Clone](#files-left-in-a-clone)).
 2. The script finds the vote account and the current epoch, then asks the
    endpoint for the account's inflation reward in each epoch, from the last
    completed one back to epoch 0, or as many as asked, or those of the
@@ -380,18 +387,61 @@ times that written price, to four, so each row multiplies out as shown.
 
 ---
 
+## The User's Files
+
+The programs run from a clone of the repo, whose folders hold the code,
+or from the folder npm installs the package in, which npm empties and
+fills again at each update. So the user's files are kept apart from
+either, in the folder of the user's own files, in the user's home:
+`x1-validator-analytics/` in the folder `XDG_CONFIG_HOME` names, or in
+`~/.config` when it names none, as the XDG Base Directory Specification
+has it ([Files and Security](glossary.md#files-and-security)).
+crypto-price-fetchers' `settingsFolder`
+(`crypto-price-fetchers/lib/home-folders`) works the folder out, through
+`settings/own-folder.js`, each time a program asks for it; no program
+makes it. It holds the user's `config.json`, the script's settings and
+the key store's list of services, which `settings/configLoader.js` lays
+over the shipped defaults, and `api-keys.json`, the key store's keys
+([Api Keys](#api-keys)). The shipped defaults, `config-example.json`,
+stay at the repo's top, beside the code. A run with no `config.json`
+there takes the shipped defaults, with a notice that names the file.
+
+### Files Left in a Clone
+
+A clone of an earlier version kept `config.json` and `api-keys.json` at
+its top, beside the shipped defaults, where no program reads them now.
+`tools/migration/clone-files.js` lists the two, for
+crypto-price-fetchers' migration code
+(`crypto-price-fetchers/util/migration/files-left-in-clone`); code that
+serves only this one-time move is in `tools/migration/`, apart from the
+code that lasts. While the clone holds a file a program reads, the
+program stops before it starts, with exit code 1, naming each such file
+and the migrate program, `node bin/migrate-to-config-under-home-dir.js`;
+a run that asks for a help, with `--help` or `-h`, goes on. The script
+reads `config.json`; the key manager reads both. The migrate program,
+run in the clone's top folder, moves each file the clone holds to the
+same path in the folder of the user's own files, copying it first, which
+keeps its mode, and prints each move; when either file is there already,
+it moves none, names each, and exits with 1, so the user keeps the one
+wanted. Its command line is crypto-price-fetchers' `runMigration`, with
+its help and exit codes.
+
+---
+
 ## Api Keys
 
 The script sends no api key: GeckoTerminal and the X1 endpoint take none.
 The repo is ready for one all the same, through crypto-price-fetchers' key
 store, set up as in pulsechain-analytics and pulsechain-validator-analytics,
-the owner's other projects that install it: the top `config.json` lists the
-services whose keys the programs send, under `apiKeys`, empty today; this
-repo's `npm run api-keys` runs the store's key manager, and
+the owner's other projects that install it: the user's `config.json`
+lists the services whose keys the programs send, under `apiKeys`, over
+the shipped list in `config-example.json`, empty today; this
+repo's `npm run api-keys` runs the store's key manager, which reads and
+keeps the user's files in the folder of the user's own files
+([The User's Files](#the-users-files)), and
 `bin/unlock-api-keys.sh`, a script in the repo's `bin/` and a copy of
 crypto-price-fetchers', keeps the password for a terminal. A key would be
-kept in `api-keys.json`, which git, the version-control program that
-keeps the repo's history, ignores, encrypted with the owner's password.
+kept in `api-keys.json` there, encrypted with the owner's password.
 
 ---
 
