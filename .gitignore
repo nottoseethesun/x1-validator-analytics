@@ -7,16 +7,10 @@ api-keys.json.tmp
 # config-example.json, which git keeps
 /config.json
 
-# The owner's own files: the reports a run in a clone writes in its
-# output/ folder, as the examples do. Git keeps the folder by its
-# .gitkeep, an empty file, and nothing else in it: the first rule ignores
-# all output/ holds, at any depth, the folders a clone of an earlier
-# version wrote in (output/csv/, output/json/) among them; the second
-# takes its folders back, so git looks inside them; and !.gitkeep keeps
-# each .gitkeep.
-/output/**
-!/output/**/
-!.gitkeep
+# The owner's own files, the reports a run in a clone writes in its
+# output/ folder, as the examples do, are kept out by output/'s own
+# .gitignore, not here: npm reads a folder's own .gitignore, and not this
+# one, for the files in a folder package.json's files names.
 
 # Every CSV file, wherever it is in the repo and whatever the case of its
 # extension's letters: a CSV file may hold the owner's data, as the

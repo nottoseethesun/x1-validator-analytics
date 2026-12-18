@@ -76,10 +76,12 @@ The script writes its reports to the file its `--output`, which it
 requires, names, and beside it, each named from it
 (`reports/report-files.js`); no setting names a report, so a run writes
 only where the user chose. The examples, run in a clone's top folder,
-write in its `output/`, which git keeps by its `.gitkeep`, an empty
-file, and ignores everything else in, at any depth, as the format check
-and the secret scan do, since the reports hold the owner's data and the
-repo is public. Git also ignores every CSV file,
+write in its `output/`, which git keeps by its own `.gitignore` alone:
+the reports hold the owner's data and the repo is public, so that file's
+rules, never the repo's top `.gitignore`, ignore everything else in it,
+at any depth, for git and for npm as it packs (the owner's decision of
+2026-12-18), and the format check and the secret scan pass over it.
+Git also ignores every CSV file,
 wherever it is in the repo, since one may hold the owner's data
 ([Files on Disk](docs/engineering.md#files-on-disk)). A run checks, before it asks
 the chain anything, `--output`, as commander parses it, and each file it

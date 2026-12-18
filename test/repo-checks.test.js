@@ -7,8 +7,8 @@
  * and every path in a code span that starts at the doc's own folder,
  * pointing at a file, folder or heading the repo keeps, and a
  * config-example.json beside every config.json, holding what a committed
- * config.json holds. A test of its own checks that git ignores the
- * owner's files in output/.
+ * config.json holds. Tests of their own check that git ignores the
+ * owner's files in output/, by output/'s own `.gitignore` (`ignoredBy`).
  * @module test/repo-checks.test
  */
 
@@ -32,6 +32,25 @@ const ignored = (place) =>
   spawnSync("git", ["check-ignore", "-q", "--no-index", place], {
     cwd: REPO_TOP,
   }).status === 0;
+
+/**
+ * Names the ignore file whose rule decides a path, by its rules alone:
+ * git's `check-ignore -v --no-index` prints the file, from the repo's top
+ * folder, its line, the rule and the path, and a rule that starts with
+ * `!` takes the path back.
+ *
+ * @param {string} place - The path, from the repo's top folder
+ * @returns {?string} The ignore file whose rule ignores the path, or null when no rule ignores it
+ */
+function ignoredBy(place) {
+  const run = spawnSync("git", ["check-ignore", "-v", "--no-index", place], {
+    cwd: REPO_TOP,
+    encoding: "utf8",
+  });
+  if (run.status !== 0) return null;
+  const [source, , rule] = run.stdout.split("\t")[0].split(":");
+  return rule.startsWith("!") ? null : source;
+}
 
 describe("the repo's tracked files", () => {
   it("write every EVM address in EIP-55's form", () => {
@@ -62,13 +81,24 @@ describe("the repo's tracked files", () => {
 });
 
 describe("the owner's files in output/", () => {
-  it("git ignores every file written in output/, at any depth, a JSON report among them, and keeps its .gitkeep", () => {
+  it("git ignores every file written in output/, at any depth, a JSON report among them, and keeps its .gitignore", () => {
     assert.equal(ignored("output/rewards.csv"), true);
     assert.equal(ignored("output/rewards.json"), true);
     assert.equal(ignored("output/rewards-analytics.json"), true);
     assert.equal(ignored("output/csv/x.csv"), true);
     assert.equal(ignored("output/json/x.json"), true);
-    assert.equal(ignored("output/.gitkeep"), false);
+    assert.equal(ignored("output/.gitignore"), false);
+  });
+
+  it("keeps the owner's files out by output/'s own .gitignore, at any depth, not by the repo's top .gitignore, and keeps that .gitignore", () => {
+    for (const place of [
+      "output/rewards.csv",
+      "output/rewards-analytics.json",
+      "output/csv/x.csv",
+      "output/json/x.json",
+    ])
+      assert.deepEqual([place, ignoredBy(place)], [place, "output/.gitignore"]);
+    assert.equal(ignoredBy("output/.gitignore"), null);
   });
 });
 
