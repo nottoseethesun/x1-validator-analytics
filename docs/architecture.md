@@ -166,9 +166,10 @@ package ships.
    are `rewards-analytics.csv`, `rewards.json` and
    `rewards-analytics.json`. The user names the file, so a run writes
    only where the user chose, from any folder; the examples, run in the
-   repo's top folder, write in its `output/`, which git keeps by its
-   `.gitkeep`, an empty file, and ignores everything else in, since the
-   reports hold the owner's data and the repo is public. Before it asks
+   repo's top folder, write in its `output/`, which git keeps by its own
+   `.gitignore` alone, whose rules ignore everything else in it, for git
+   and for npm as it packs, since the reports hold the owner's data and
+   the repo is public. Before it asks
    the chain anything, the run checks `--output`, as commander parses
    it, with crypto-price-fetchers' `fileToWriteArgument`: its folder
    exists and takes a new file, which crypto-price-fetchers'

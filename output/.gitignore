@@ -1,0 +1,6 @@
+# The owner's own files, the reports a run in a clone writes in this
+# folder, as the examples do: git keeps this file alone here, at any
+# depth, the folders an earlier version wrote in (csv/, json/) among
+# them, and npm, which reads it too, would pack none of them.
+*
+!.gitignore
