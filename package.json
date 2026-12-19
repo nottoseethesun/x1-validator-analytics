@@ -1,6 +1,6 @@
 {
   "name": "x1-validator-analytics",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "A command-line tool for X1 validators, with its modules and a key manager: x1-validator-fetch-total-earnings reads the inflation rewards a vote account received, of every epoch or of a window of time by when their blocks became final, prices each in USD at its own time, and writes them with running totals and a summary to CSV and JSON reports.",
   "type": "module",
   "bin": {
